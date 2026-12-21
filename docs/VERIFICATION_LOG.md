@@ -1,0 +1,96 @@
+# Verification Log — InvoiceGuard AI
+
+**Verification Date:** 2026-12-21  
+**Primary Database Verified:** MySQL 8.0.46 (`django.db.backends.mysql`, `invoiceguard_db` / `test_invoiceguard_db` via `invoiceguard_user@127.0.0.1:3306`)
+
+---
+
+## 1. MySQL 8.0.46 Backend Verification & Automated Test Suite
+
+- **Compatibility Note**: Django 6.1.4 requires MySQL 8.4+; updated `backend/requirements.txt` to `Django>=5.2,<6.0` and installed **Django 5.2.20 (LTS)** for full MySQL 8.0 support.
+- **Active Engine Confirmed**: `django.db.backends.mysql` (`invoiceguard_db`)
+- **System Check**: `python manage.py check --database default` → `0 issues`
+- **Migrations**: `python manage.py migrate` → All migrations applied cleanly to `invoiceguard_db`.
+- **Automated Test Suite (`.\.venv\Scripts\python.exe manage.py test invoices.tests --verbosity=2`)**:
+  - **9 / 9 PASSED** (`0` failed, `0` errors) in `29.084s` against `test_invoiceguard_db` (`invoiceguard_db` preserved untouched):
+    1. `test_authentication_and_document_security` — **PASS**
+    2. `test_date_validation_and_staged_pipeline` — **PASS**
+    3. `test_file_upload_validation` — **PASS**
+    4. `test_jpg_upload_vendors_exceptions_dashboard_and_analytics` — **PASS**
+    5. `test_scenario_1_normal_invoice` — **PASS**
+    6. `test_scenario_2_missing_information_invoice` — **PASS**
+    7. `test_scenario_3_blurry_scanned_invoice` — **PASS**
+    8. `test_scenario_4_duplicate_detection_normalized_vendor_and_not_number_alone` — **PASS**
+    9. `test_scenario_5_incorrect_total_even_with_high_confidence` — **PASS**
+
+---
+
+## 2. Live Browser E2E & Responsive Verification (Playwright + Headless Chrome)
+
+Executed end-to-end against live MySQL-backed Django (`http://127.0.0.1:8000`) and Vite React (`http://127.0.0.1:5173`):
+
+### Functional Workflow Results
+| # | Workflow Verified | Result | Observed Details |
+| --- | --- | --- | --- |
+| 1 | Login & Authentication | **PASS** | Redirected to `/login`, authenticated `admin_ap`, redirected to `/` |
+| 2 | Dashboard KPI Cards & Charts | **PASS** | KPI cards rendered; 2 Recharts SVG charts rendered (`recharts_svgs=2`) |
+| 3 | Invoice Upload & Validation | **PASS** | Uploaded generated PDF (`CBC-2026-771`), processed through real stages & extracted |
+| 4 | Invoice Review Split-Screen Layout | **PASS** | Validation Findings + editable form + left document pane rendered |
+| 5 | PDF/Image Preview | **PASS** | Authenticated page 1 PNG rendered (`naturalWidth=1275`) |
+| 6 | Manual Editing & Review Actions | **PASS** | Zoom to `120%`, edited notes, `Save Changes` toast, `Mark as Reviewed` -> `Approved for Entry` |
+| 7 | Invoice List, Search & Filters | **PASS** | `/invoices` search matched `CBC-2026-771`; `/pending-review` loaded |
+| 8 | Exceptions & Duplicate Detection | **PASS** | `/exceptions` & `Potential Duplicate` filter loaded cleanly |
+| 9 | Vendors & Analytics | **PASS** | `/vendors`, `/vendors/<id>` (`Vendor Invoice History`), `/analytics` (`analytics_charts=6`) |
+| 10 | Mobile Navigation & Responsive Sidebar | **PASS** | Hamburger drawer opened/closed `<1024px`; desktop sidebar collapse/expand worked `>=1024px` |
+
+### Responsive Overflow Check (`document.documentElement.scrollWidth <= window.innerWidth`)
+Tested across **Dashboard, All Invoices, Invoice Review, Upload, Exceptions, Vendors, and Analytics**:
+- **320px** (`320x568`): **PASS** (`0` overflow)
+- **375px** (`375x812`): **PASS** (`0` overflow)
+- **430px** (`430x932`): **PASS** (`0` overflow)
+- **768px** (`768x1024`): **PASS** (`0` overflow)
+- **1366px** (`1366x768`): **PASS** (`0` overflow)
+- **1920px** (`1920x1080`): **PASS** (`0` overflow)
+
+### Console, Page & Network Diagnostics
+- **Console Errors**: `0` (added `frontend/public/favicon.svg` to resolve initial `/favicon.ico` 404)
+- **Uncaught Page Errors**: `0`
+- **Failed API Requests (`>= 400`)**: `0`
+
+---
+
+## 3. Final Frontend Lint & Build
+
+- **`npm run lint` (`oxlint`)**: **PASS** (`0` errors, `15` warnings across 24 files)
+- **`npm run build` (`vite build`)**: **PASS** (`2.40s`, `3361` modules)
+
+---
+
+## 4. GitHub Submission Checklist
+
+- [x] `.gitignore` excludes `.env`, `backend/.env`, `frontend/.env`, `*.env.local`, `backend/media/`, `backend/db.sqlite3`, `backend/.venv/`, `frontend/node_modules/`, and `frontend/dist/`
+- [x] No secrets, API keys, or MySQL passwords committed in tracked files
+- [x] `.env.example` documents all required environment variables cleanly
+- [x] `README.md`, `docs/QUESTIONS.md`, `docs/ASSUMPTIONS.md`, and `docs/VERIFICATION_LOG.md` complete
+- [x] Note: Workspace is not yet initialized as a Git repository (`git init` + `git status` check recommended before pushing)
+
+
+---
+
+## 5. Manual Browser Testing — Five Challenge Scenarios (2026-12-21)
+
+> **Scope & Separation:** The results below are **manual browser tests** conducted directly in the UI against the MySQL 8.0.46 backend (`invoiceguard_db`), kept distinct from the automated backend test suite in Section 1 (`9/9` passed on `InvoiceGuardAPITestSuite`, Django system check: no issues).
+
+| # | Challenge Scenario | Outcome | Observed Behavior & Recorded Limitations |
+| --- | --- | --- | --- |
+| 1 | **Normal invoice** | **PASS** | Document extraction and financial validation succeeded as expected. |
+| 2 | **Duplicate invoice** | **PASS** | Exact `SHA-256` document match was detected and flagged as a potential duplicate. |
+| 3 | **Incorrect total** | **PASS** | Expected total `£579.00`, printed total `£650.00` (variance `£71.00`). `Incorrect Total` validation finding created. |
+| 4 | **Missing information** | **PARTIAL** | Missing due date was correctly flagged and Vendor Tax ID remained blank as expected. **Extraction limitation:** Vendor address was present in the PDF but was not extracted. |
+| 5 | **Blurry scanned invoice** | **PASS** *(blur detection & human-review escalation)* | Correctly escalated for human review: Average confidence `32%`, clarity `7/100`, Tax Amount confidence `38%`, Vendor Name confidence `28%`, and `7` open validation findings. **Image-quality limitation:** Some fields visible in the document were not extracted due to poor image quality. |
+
+### Manual Testing Takeaways & Documented Limitations
+- **Validation & Escalation:** Financial mismatch (`£71.00` variance), exact `SHA-256` duplicate detection, missing due date flagging, and blurry-scan escalation (`7/100` clarity, `32%` average confidence) all operated accurately without auto-approving payments.
+- **Parser / OCR Limitations Observed:**
+  1. On the missing-information PDF fixture, `vendor_address` present in the document was not captured by the local parser.
+  2. On the severely blurred scan (`7/100` clarity), several visible fields were omitted rather than guessed, requiring manual human entry during review.
