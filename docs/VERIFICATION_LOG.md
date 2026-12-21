@@ -77,20 +77,18 @@ Tested across **Dashboard, All Invoices, Invoice Review, Upload, Exceptions, Ven
 
 ---
 
-## 5. Manual Browser Testing — Five Challenge Scenarios (2026-12-21)
+## 5. Manual Browser Verification — Five Challenge Scenarios
 
-> **Scope & Separation:** The results below are **manual browser tests** conducted directly in the UI against the MySQL 8.0.46 backend (`invoiceguard_db`), kept distinct from the automated backend test suite in Section 1 (`9/9` passed on `InvoiceGuardAPITestSuite`, Django system check: no issues).
+> **Automated vs. Manual Separation:** The results below are **manual browser scenario tests** executed in the UI against the live MySQL 8.0.46 backend (`invoiceguard_db`). They are separate from the automated backend test suite in Section 1 (`9/9` passed on `InvoiceGuardAPITestSuite`, Django system check: no issues, migrations applied successfully).
 
-| # | Challenge Scenario | Outcome | Observed Behavior & Recorded Limitations |
+| # | Challenge Scenario | Outcome | Observed Behavior & Limitations |
 | --- | --- | --- | --- |
-| 1 | **Normal invoice** | **PASS** | Document extraction and financial validation succeeded as expected. |
-| 2 | **Duplicate invoice** | **PASS** | Exact `SHA-256` document match was detected and flagged as a potential duplicate. |
-| 3 | **Incorrect total** | **PASS** | Expected total `£579.00`, printed total `£650.00` (variance `£71.00`). `Incorrect Total` validation finding created. |
-| 4 | **Missing information** | **PARTIAL** | Missing due date was correctly flagged and Vendor Tax ID remained blank as expected. **Extraction limitation:** Vendor address was present in the PDF but was not extracted. |
-| 5 | **Blurry scanned invoice** | **PASS** *(blur detection & human-review escalation)* | Correctly escalated for human review: Average confidence `32%`, clarity `7/100`, Tax Amount confidence `38%`, Vendor Name confidence `28%`, and `7` open validation findings. **Image-quality limitation:** Some fields visible in the document were not extracted due to poor image quality. |
+| 1 | **Normal invoice** | **Passed** | Corrected extraction successfully identified vendor name, invoice number, invoice date, due date, and PO number. Financial values and grand total were correct, and confidence values were more cautious after the extraction improvements. |
+| 2 | **Duplicate invoice** | **Passed** | Uploading the same invoice again detected an exact `SHA-256` match, displayed the previous matching record, and flagged the invoice for human review. |
+| 3 | **Incorrect total** | **Passed** | Calculated total: `£579.00`; printed invoice total: `£650.00`; variance: `£71.00`. The system raised a financial mismatch (`Incorrect Total`) exception. |
+| 4 | **Missing information** | **Partial** *(Not fully passed)* | Missing due date was detected and Vendor Tax ID remained blank as expected. **Extraction limitation:** Vendor address was present in the document but was not extracted. |
+| 5 | **Blurry scanned invoice** | **Passed** *(for blur detection & review escalation)* | OCR confidence was approximately `32%` and clarity score was `7/100` (below the configured sharpness threshold of `35`). The system raised findings and marked the invoice as needing review. **Limitation:** Unreadable fields could not be extracted due to scan degradation and are not treated as definitely absent. |
 
-### Manual Testing Takeaways & Documented Limitations
-- **Validation & Escalation:** Financial mismatch (`£71.00` variance), exact `SHA-256` duplicate detection, missing due date flagging, and blurry-scan escalation (`7/100` clarity, `32%` average confidence) all operated accurately without auto-approving payments.
-- **Parser / OCR Limitations Observed:**
-  1. On the missing-information PDF fixture, `vendor_address` present in the document was not captured by the local parser.
-  2. On the severely blurred scan (`7/100` clarity), several visible fields were omitted rather than guessed, requiring manual human entry during review.
+### Recorded Limitations
+- **Missing-Information PDF:** `vendor_address` present in the document was not captured by the local parser.
+- **Severely Blurred Scan (`7/100` clarity):** Poor image quality prevented extraction of unreadable fields, which require manual human verification against the original scan rather than being assumed absent.
