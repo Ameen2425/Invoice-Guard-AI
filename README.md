@@ -38,12 +38,31 @@ Municipal accounts departments process hundreds of supplier invoices weekly acro
 
 ---
 
+## Screenshots
+
+### Dashboard
+![InvoiceGuard AI Dashboard](docs/screenshots/01-dashboard.png)
+
+### Upload Invoice
+![Upload Invoice](docs/screenshots/02-upload-invoice.png)
+
+### All Invoices
+![All Invoices](docs/screenshots/04-all-invoices.png)
+
+### Blurry Scan & Low-Confidence Findings
+![Blurry Scan Validation Findings](docs/screenshots/07-blurry-scan.png)
+
+### Analytics
+![InvoiceGuard AI Analytics](docs/screenshots/08-analytics.png)
+
+---
+
 ## Technology Stack
 
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | React 19, Vite 8, Tailwind CSS 4, React Router DOM 7, Axios, Framer Motion, Lucide React, Recharts |
-| **Backend** | Python 3.14, Django 5.2 LTS, Django REST Framework, SimpleJWT, django-cors-headers |
+| **Backend** | Python 3.14.3, Django 5.2 LTS, Django REST Framework, SimpleJWT, django-cors-headers |
 | **Database** | MySQL 8.0 (`PyMySQL` + `cryptography`), Django ORM & migrations |
 | **AI & OCR** | PyMuPDF (`pymupdf`), RapidOCR (`rapidocr-onnxruntime`), OpenCV, Pillow, optional `google-genai` & `openai` |
 
