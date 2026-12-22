@@ -1,11 +1,11 @@
-import { Cpu, Database, KeyRound, Save, Sliders, Sparkles, Trash2, User } from 'lucide-react';
+import { CheckCircle2, Cpu, Database, History, KeyRound, Save, ShieldCheck, Sliders, Sparkles, Trash2, User } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CardSkeleton } from '../components/common/Skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { authApi, invoicesApi, validationApi } from '../services/api';
-import { extractApiError } from '../utils/formatters';
+import { extractApiError, formatDateTime } from '../utils/formatters';
 
 export function SettingsPage() {
   const { user, refreshUser } = useAuth();
@@ -28,10 +28,13 @@ export function SettingsPage() {
     first_name: '',
     last_name: '',
     email: '',
+    phone_number: '',
+    organization_name: '',
     department: '',
     job_title: '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
+  const [authHistory, setAuthHistory] = useState([]);
 
   const [passwords, setPasswords] = useState({ old_password: '', new_password: '' });
   const [changingPass, setChangingPass] = useState(false);
@@ -42,9 +45,13 @@ export function SettingsPage() {
   const loadSettings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await validationApi.getConfig();
+      const [res, histRes] = await Promise.all([
+        validationApi.getConfig(),
+        authApi.history().catch(() => ({ data: { results: [] } })),
+      ]);
       if (res.data.config) setConfig(res.data.config);
       if (res.data.extraction_provider) setProviderInfo(res.data.extraction_provider);
+      setAuthHistory(histRes.data?.results || histRes.data || []);
     } catch (err) {
       toast.error('Failed to load settings', extractApiError(err));
     } finally {
@@ -62,6 +69,8 @@ export function SettingsPage() {
         first_name: user.first_name || '',
         last_name: user.last_name || '',
         email: user.email || '',
+        phone_number: user.phone_number || '',
+        organization_name: user.organization_name || '',
         department: user.department || '',
         job_title: user.job_title || '',
       });
@@ -148,7 +157,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-[#64748B]">
+      <p className="text-sm text-[#667085]">
         Configure business validation thresholds, inspect AI/OCR extraction engine status, manage
         account security, or seed clearly-labelled demo test documents.
       </p>
@@ -157,17 +166,17 @@ export function SettingsPage() {
         {/* Validation Engine Configuration */}
         <form
           onSubmit={handleSaveConfig}
-          className="space-y-4 rounded-xl border border-[#E5E7EB] bg-white p-5"
+          className="space-y-4 rounded-xl border border-[#E6EAF0] bg-white p-5"
         >
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E6EAF0] pb-3">
             <div className="flex items-center gap-2">
-              <Sliders className="h-4.5 w-4.5 text-[#4F46E5]" />
-              <h2 className="text-sm font-semibold text-[#111827]">Validation Rules &amp; Thresholds</h2>
+              <Sliders className="h-4.5 w-4.5 text-[#4169E1]" />
+              <h2 className="text-sm font-semibold text-[#172B4D]">Validation Rules &amp; Thresholds</h2>
             </div>
             <button
               type="submit"
               disabled={savingConfig}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#4169E1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#3558C8] disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" />
               {savingConfig ? 'Saving...' : 'Save Rules'}
@@ -176,7 +185,7 @@ export function SettingsPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Financial Rounding Tolerance ($)
               </label>
               <input
@@ -185,11 +194,11 @@ export function SettingsPage() {
                 min="0"
                 value={config.rounding_tolerance}
                 onChange={(e) => setConfig({ ...config, rounding_tolerance: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Duplicate Amount Tolerance ($)
               </label>
               <input
@@ -198,11 +207,11 @@ export function SettingsPage() {
                 min="0"
                 value={config.duplicate_amount_tolerance}
                 onChange={(e) => setConfig({ ...config, duplicate_amount_tolerance: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Low Confidence Threshold (0–1)
               </label>
               <input
@@ -212,11 +221,11 @@ export function SettingsPage() {
                 max="0.99"
                 value={config.low_confidence_threshold}
                 onChange={(e) => setConfig({ ...config, low_confidence_threshold: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Minimum Scan Clarity (0–100)
               </label>
               <input
@@ -226,11 +235,11 @@ export function SettingsPage() {
                 max="95"
                 value={config.blur_threshold}
                 onChange={(e) => setConfig({ ...config, blur_threshold: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Max Stale Invoice Age (Days)
               </label>
               <input
@@ -238,11 +247,11 @@ export function SettingsPage() {
                 min="30"
                 value={config.max_invoice_age_days}
                 onChange={(e) => setConfig({ ...config, max_invoice_age_days: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">
                 Future Date Grace (Days)
               </label>
               <input
@@ -250,17 +259,17 @@ export function SettingsPage() {
                 min="0"
                 value={config.future_date_grace_days}
                 onChange={(e) => setConfig({ ...config, future_date_grace_days: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm tabular-nums focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-2 pt-1 text-xs font-medium text-[#111827]">
+          <label className="flex items-center gap-2 pt-1 text-xs font-medium text-[#172B4D]">
             <input
               type="checkbox"
               checked={Boolean(config.require_due_date)}
               onChange={(e) => setConfig({ ...config, require_due_date: e.target.checked })}
-              className="rounded border-[#E5E7EB]"
+              className="rounded border-[#E6EAF0]"
             />
             Require Due Date on all supplier invoices
           </label>
@@ -268,43 +277,43 @@ export function SettingsPage() {
 
         {/* Extraction Provider Status & Demo Data Controls */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-            <div className="mb-3 flex items-center gap-2 border-b border-[#E5E7EB] pb-3">
-              <Cpu className="h-4.5 w-4.5 text-[#4F46E5]" />
-              <h2 className="text-sm font-semibold text-[#111827]">AI &amp; OCR Extraction Provider</h2>
+          <div className="rounded-xl border border-[#E6EAF0] bg-white p-5">
+            <div className="mb-3 flex items-center gap-2 border-b border-[#E6EAF0] pb-3">
+              <Cpu className="h-4.5 w-4.5 text-[#4169E1]" />
+              <h2 className="text-sm font-semibold text-[#172B4D]">AI &amp; OCR Extraction Provider</h2>
             </div>
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between">
-                <dt className="text-[#64748B]">Active Engine</dt>
-                <dd className="font-semibold text-[#111827]">{providerInfo?.active_provider}</dd>
+                <dt className="text-[#667085]">Active Engine</dt>
+                <dd className="font-semibold text-[#172B4D]">{providerInfo?.active_provider}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#64748B]">Configured Mode</dt>
-                <dd className="rounded bg-indigo-50 px-2 py-0.5 font-medium text-[#4F46E5]">
+                <dt className="text-[#667085]">Configured Mode</dt>
+                <dd className="rounded bg-[#EEF4FF] px-2 py-0.5 font-medium text-[#4169E1]">
                   {providerInfo?.configured_mode} ({providerInfo?.active_mode})
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#64748B]">Gemini API Key (.env)</dt>
-                <dd className="font-medium text-[#111827]">
+                <dt className="text-[#667085]">Gemini API Key (.env)</dt>
+                <dd className="font-medium text-[#172B4D]">
                   {providerInfo?.gemini_configured ? 'Configured' : 'Not configured (using Local OCR)'}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#64748B]">OpenAI API Key (.env)</dt>
-                <dd className="font-medium text-[#111827]">
+                <dt className="text-[#667085]">OpenAI API Key (.env)</dt>
+                <dd className="font-medium text-[#172B4D]">
                   {providerInfo?.openai_configured ? 'Configured' : 'Not configured'}
                 </dd>
               </div>
             </dl>
           </div>
 
-          <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+          <div className="rounded-xl border border-[#E6EAF0] bg-white p-5">
             <div className="mb-2 flex items-center gap-2">
-              <Database className="h-4.5 w-4.5 text-[#4F46E5]" />
-              <h2 className="text-sm font-semibold text-[#111827]">Demo Test Suite Fixtures</h2>
+              <Database className="h-4.5 w-4.5 text-[#4169E1]" />
+              <h2 className="text-sm font-semibold text-[#172B4D]">Demo Test Suite Fixtures</h2>
             </div>
-            <p className="text-xs leading-relaxed text-[#64748B]">
+            <p className="text-xs leading-relaxed text-[#667085]">
               Generate 5 real PDF &amp; blurry PNG test documents (Normal, Missing Info, Blurry Scan,
               Normalized Duplicate, and Incorrect Total) processed through the live OCR &amp; validation
               pipeline. All generated records are clearly tagged <strong>DEMO SAMPLE</strong>.
@@ -314,7 +323,7 @@ export function SettingsPage() {
                 type="button"
                 disabled={demoBusy}
                 onClick={handleGenerateDemo}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#4169E1] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#3558C8] disabled:opacity-60"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {demoBusy ? 'Processing...' : 'Generate 5 Sample Invoices'}
@@ -323,7 +332,7 @@ export function SettingsPage() {
                 type="button"
                 disabled={demoBusy}
                 onClick={() => setClearDemoOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-100 disabled:opacity-60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-[#F04438] hover:bg-red-100 disabled:opacity-60"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Demo Samples
@@ -335,17 +344,17 @@ export function SettingsPage() {
         {/* Staff Profile */}
         <form
           onSubmit={handleSaveProfile}
-          className="space-y-4 rounded-xl border border-[#E5E7EB] bg-white p-5"
+          className="space-y-4 rounded-xl border border-[#E6EAF0] bg-white p-5"
         >
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-3">
+          <div className="flex items-center justify-between border-b border-[#E6EAF0] pb-3">
             <div className="flex items-center gap-2">
-              <User className="h-4.5 w-4.5 text-[#4F46E5]" />
-              <h2 className="text-sm font-semibold text-[#111827]">Staff Profile</h2>
+              <User className="h-4.5 w-4.5 text-[#4169E1]" />
+              <h2 className="text-sm font-semibold text-[#172B4D]">Staff Profile</h2>
             </div>
             <button
               type="submit"
               disabled={savingProfile}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6EAF0] bg-white px-3 py-1.5 text-xs font-semibold text-[#172B4D] hover:bg-slate-50"
             >
               <Save className="h-3.5 w-3.5" />
               {savingProfile ? 'Saving...' : 'Update Profile'}
@@ -353,87 +362,142 @@ export function SettingsPage() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">First Name</label>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">First Name</label>
               <input
                 type="text"
                 value={profile.first_name}
                 onChange={(e) => setProfile({ ...profile, first_name: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">Last Name</label>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Last Name</label>
               <input
                 type="text"
                 value={profile.last_name}
                 onChange={(e) => setProfile({ ...profile, last_name: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">Department</label>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Department</label>
               <input
                 type="text"
                 value={profile.department}
                 onChange={(e) => setProfile({ ...profile, department: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#111827]">Job Title</label>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Job Title</label>
               <input
                 type="text"
                 value={profile.job_title}
                 onChange={(e) => setProfile({ ...profile, job_title: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-[#111827]">Email</label>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Organization</label>
+              <input
+                type="text"
+                value={profile.organization_name}
+                onChange={(e) => setProfile({ ...profile, organization_name: e.target.value })}
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Work Email</label>
               <input
                 type="email"
                 value={profile.email}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#172B4D]">Phone Number</label>
+              <input
+                type="tel"
+                value={profile.phone_number}
+                onChange={(e) => setProfile({ ...profile, phone_number: e.target.value })}
+                placeholder="+919876543210"
+                className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm tabular-nums focus:border-[#4169E1] focus:outline-none"
               />
             </div>
           </div>
         </form>
 
+        {/* Account Security & Sign-In History */}
+        <div className="space-y-4 rounded-xl border border-[#E6EAF0] bg-white p-5">
+          <div className="flex items-center gap-2 border-b border-[#E6EAF0] pb-3">
+            <ShieldCheck className="h-4.5 w-4.5 text-[#4169E1]" />
+            <h2 className="text-sm font-semibold text-[#172B4D]">Account Security &amp; Sessions</h2>
+          </div>
+          <div className="flex items-center justify-between rounded-lg border border-[#E6EAF0] bg-[#F7F9FC] px-3.5 py-3 text-xs">
+            <span className="inline-flex items-center gap-2 font-medium text-[#172B4D]">
+              <KeyRound className="h-4 w-4 text-[#4169E1]" />
+              Email / Username + Password (JWT)
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold text-[#12B76A]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Active
+            </span>
+          </div>
+          {authHistory.length > 0 && (
+            <div className="border-t border-[#E6EAF0] pt-3">
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#172B4D]">
+                <History className="h-3.5 w-3.5 text-[#667085]" />
+                Recent Sign-in Activity
+              </p>
+              <div className="max-h-36 space-y-1.5 overflow-y-auto text-[11px]">
+                {authHistory.slice(0, 6).map((h) => (
+                  <div key={h.id} className="flex items-center justify-between text-[#667085]">
+                    <span>
+                      <strong className="text-[#172B4D]">{h.method}</strong> · {h.status}
+                    </span>
+                    <span>{formatDateTime(h.created_at)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Change Password */}
         <form
           onSubmit={handleChangePassword}
-          className="space-y-4 rounded-xl border border-[#E5E7EB] bg-white p-5"
+          className="space-y-4 rounded-xl border border-[#E6EAF0] bg-white p-5"
         >
-          <div className="flex items-center gap-2 border-b border-[#E5E7EB] pb-3">
-            <KeyRound className="h-4.5 w-4.5 text-[#4F46E5]" />
-            <h2 className="text-sm font-semibold text-[#111827]">Security &amp; Password</h2>
+          <div className="flex items-center gap-2 border-b border-[#E6EAF0] pb-3">
+            <KeyRound className="h-4.5 w-4.5 text-[#4169E1]" />
+            <h2 className="text-sm font-semibold text-[#172B4D]">Security &amp; Password</h2>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#111827]">Current Password</label>
+            <label className="mb-1 block text-xs font-medium text-[#172B4D]">Current Password</label>
             <input
               type="password"
               required
               value={passwords.old_password}
               onChange={(e) => setPasswords({ ...passwords, old_password: e.target.value })}
-              className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+              className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#111827]">New Password (min 8 chars)</label>
+            <label className="mb-1 block text-xs font-medium text-[#172B4D]">New Password (min 8 chars)</label>
             <input
               type="password"
               required
               minLength={8}
               value={passwords.new_password}
               onChange={(e) => setPasswords({ ...passwords, new_password: e.target.value })}
-              className="h-9.5 w-full rounded-lg border border-[#E5E7EB] px-3 text-sm focus:border-[#4F46E5] focus:outline-none"
+              className="h-9.5 w-full rounded-lg border border-[#E6EAF0] px-3 text-sm focus:border-[#4169E1] focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={changingPass}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#172B4D] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
             {changingPass ? 'Updating...' : 'Update Password'}
           </button>

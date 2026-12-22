@@ -170,7 +170,7 @@ export function UploadInvoicePage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-[#667085]">
             Upload supplier invoices in PDF, JPG, or PNG format (up to 15 MB each). Documents pass
             through real OCR/AI extraction and business validation before human sign-off.
           </p>
@@ -180,7 +180,7 @@ export function UploadInvoicePage() {
             type="button"
             onClick={handleStartProcessing}
             disabled={processingAll}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#4338CA] disabled:opacity-60"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#4169E1] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#3558C8] disabled:opacity-60"
           >
             {processingAll ? (
               <>
@@ -226,8 +226,8 @@ export function UploadInvoicePage() {
             }}
             className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed bg-white px-6 py-10 text-center transition ${
               dragActive
-                ? 'border-[#4F46E5] bg-indigo-50/50'
-                : 'border-[#E5E7EB] hover:border-[#4F46E5]/60 hover:bg-slate-50/50'
+                ? 'border-[#4169E1] bg-[#EEF4FF]/50'
+                : 'border-[#E6EAF0] hover:border-[#4169E1]/60 hover:bg-slate-50/50'
             }`}
           >
             <input
@@ -241,14 +241,14 @@ export function UploadInvoicePage() {
                 e.target.value = '';
               }}
             />
-            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5]">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#EEF4FF] text-[#4169E1]">
               <UploadCloud className="h-6 w-6" />
             </div>
-            <p className="text-sm font-semibold text-[#111827]">
+            <p className="text-sm font-semibold text-[#172B4D]">
               Drag and drop invoice files here, or{' '}
-              <span className="text-[#4F46E5] underline underline-offset-2">browse files</span>
+              <span className="text-[#4169E1] underline underline-offset-2">browse files</span>
             </p>
-            <p className="mt-1 text-xs text-[#64748B]">
+            <p className="mt-1 text-xs text-[#667085]">
               Supports multi-file batch upload · PDF, JPG, PNG · Max 15 MB per file
             </p>
           </div>
@@ -256,7 +256,7 @@ export function UploadInvoicePage() {
           {/* Queue Items */}
           {queue.length > 0 && (
             <div className="space-y-3">
-              <h2 className="text-xs font-semibold tracking-wider text-[#64748B] uppercase">
+              <h2 className="text-xs font-semibold tracking-wider text-[#667085] uppercase">
                 Upload &amp; Processing Queue ({queue.length})
               </h2>
               {queue.map((item) => {
@@ -267,17 +267,17 @@ export function UploadInvoicePage() {
                     key={item.id}
                     onClick={() => setSelectedPreviewId(item.id)}
                     className={`cursor-pointer rounded-xl border bg-white p-4 transition ${
-                      isSelected ? 'border-[#4F46E5] ring-2 ring-[#4F46E5]/10' : 'border-[#E5E7EB]'
+                      isSelected ? 'border-[#4169E1] ring-2 ring-[#4169E1]/10' : 'border-[#E6EAF0]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#4F46E5]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#4169E1]">
                           {item.isImage ? <ImageIcon className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-[#111827]">{item.name}</p>
-                          <p className="text-xs text-[#64748B] tabular-nums">{formatFileSize(item.size)}</p>
+                          <p className="truncate text-sm font-semibold text-[#172B4D]">{item.name}</p>
+                          <p className="text-xs text-[#667085] tabular-nums">{formatFileSize(item.size)}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -290,7 +290,7 @@ export function UploadInvoicePage() {
                               e.stopPropagation();
                               removeItem(item.id);
                             }}
-                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#DC2626]"
+                            className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#F04438]"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -303,13 +303,13 @@ export function UploadInvoicePage() {
                       <div className="mt-4">
                         {item.stage === 'uploading' && (
                           <div className="mb-3">
-                            <div className="mb-1 flex justify-between text-[11px] text-[#64748B] tabular-nums">
+                            <div className="mb-1 flex justify-between text-[11px] text-[#667085] tabular-nums">
                               <span>Uploading binary document...</span>
                               <span>{item.uploadProgress}%</span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                               <div
-                                className="h-full bg-[#4F46E5] transition-all"
+                                className="h-full bg-[#4169E1] transition-all"
                                 style={{ width: `${item.uploadProgress}%` }}
                               />
                             </div>
@@ -327,10 +327,10 @@ export function UploadInvoicePage() {
                                 key={step.key}
                                 className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-[11px] font-medium ${
                                   done
-                                    ? 'border-emerald-200 bg-emerald-50 text-[#16A34A]'
+                                    ? 'border-emerald-200 bg-emerald-50 text-[#12B76A]'
                                     : current
-                                    ? 'border-indigo-200 bg-indigo-50 text-[#4F46E5]'
-                                    : 'border-[#E5E7EB] bg-[#F8FAFC] text-[#64748B]'
+                                    ? 'border-[#D5E2FF] bg-[#EEF4FF] text-[#4169E1]'
+                                    : 'border-[#E6EAF0] bg-[#F7F9FC] text-[#667085]'
                                 }`}
                               >
                                 {done ? (
@@ -349,35 +349,35 @@ export function UploadInvoicePage() {
                     )}
 
                     {item.error && (
-                      <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
+                      <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#F04438]">
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{item.error}</span>
                       </div>
                     )}
 
                     {item.stage === 'completed' && item.invoice && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 text-xs">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E6EAF0] bg-[#F7F9FC] px-3 py-2.5 text-xs">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                           <span>
-                            <span className="text-[#64748B]">Vendor:</span>{' '}
-                            <strong className="text-[#111827]">
+                            <span className="text-[#667085]">Vendor:</span>{' '}
+                            <strong className="text-[#172B4D]">
                               {item.invoice.vendor_name || 'Missing'}
                             </strong>
                           </span>
                           <span>
-                            <span className="text-[#64748B]">Inv #:</span>{' '}
-                            <strong className="text-[#111827] tabular-nums">
+                            <span className="text-[#667085]">Inv #:</span>{' '}
+                            <strong className="text-[#172B4D] tabular-nums">
                               {item.invoice.invoice_number || 'Missing'}
                             </strong>
                           </span>
                           <span>
-                            <span className="text-[#64748B]">Total:</span>{' '}
-                            <strong className="text-[#111827] tabular-nums">
+                            <span className="text-[#667085]">Total:</span>{' '}
+                            <strong className="text-[#172B4D] tabular-nums">
                               {formatCurrency(item.invoice.grand_total, item.invoice.currency)}
                             </strong>
                           </span>
                           {item.invoice.open_exceptions_count > 0 && (
-                            <span className="font-medium text-[#D97706]">
+                            <span className="font-medium text-[#F79009]">
                               {item.invoice.open_exceptions_count} warning(s)
                             </span>
                           )}
@@ -385,7 +385,7 @@ export function UploadInvoicePage() {
                         <Link
                           to={`/invoices/${item.invoice.id}/review`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 rounded-md bg-[#4F46E5] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#4338CA]"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#4169E1] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#3558C8]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Open Review
@@ -401,23 +401,23 @@ export function UploadInvoicePage() {
 
         {/* Right: Document Preview Pane */}
         <div className="lg:col-span-5">
-          <div className="sticky top-22 rounded-xl border border-[#E5E7EB] bg-white p-4">
-            <div className="mb-3 flex items-center justify-between border-b border-[#E5E7EB] pb-3">
-              <h2 className="text-sm font-semibold text-[#111827]">Document Preview</h2>
+          <div className="sticky top-22 rounded-xl border border-[#E6EAF0] bg-white p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-[#E6EAF0] pb-3">
+              <h2 className="text-sm font-semibold text-[#172B4D]">Document Preview</h2>
               {selectedItem && (
-                <span className="max-w-48 truncate text-xs text-[#64748B]">{selectedItem.name}</span>
+                <span className="max-w-48 truncate text-xs text-[#667085]">{selectedItem.name}</span>
               )}
             </div>
 
             {!selectedItem ? (
-              <div className="flex h-80 flex-col items-center justify-center rounded-lg border border-dashed border-[#E5E7EB] bg-[#F8FAFC] p-6 text-center">
+              <div className="flex h-80 flex-col items-center justify-center rounded-lg border border-dashed border-[#E6EAF0] bg-[#F7F9FC] p-6 text-center">
                 <FileText className="mb-2 h-8 w-8 text-slate-300" />
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#667085]">
                   Select or drop an invoice file to inspect its preview before processing.
                 </p>
               </div>
             ) : selectedItem.isImage ? (
-              <div className="overflow-hidden rounded-lg border border-[#E5E7EB] bg-slate-100">
+              <div className="overflow-hidden rounded-lg border border-[#E6EAF0] bg-slate-100">
                 <img
                   src={selectedItem.previewUrl}
                   alt={selectedItem.name}
@@ -425,7 +425,7 @@ export function UploadInvoicePage() {
                 />
               </div>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-[#E5E7EB] bg-slate-100">
+              <div className="overflow-hidden rounded-lg border border-[#E6EAF0] bg-slate-100">
                 <iframe
                   title={selectedItem.name}
                   src={selectedItem.previewUrl}

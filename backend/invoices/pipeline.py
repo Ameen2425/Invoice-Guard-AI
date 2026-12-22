@@ -120,6 +120,7 @@ def run_extraction_stage(invoice: Invoice, actor=None) -> Invoice:
         invoice.invoice_date = _to_date(fields.get('invoice_date'))
         invoice.due_date = _to_date(fields.get('due_date'))
         invoice.po_number = (fields.get('po_number') or '')[:120]
+        invoice.payment_terms = (fields.get('payment_terms') or '')[:120]
         invoice.currency = (fields.get('currency') or 'USD')[:10]
 
         invoice.subtotal = _to_decimal(fields.get('subtotal'))
@@ -174,8 +175,16 @@ def run_extraction_stage(invoice: Invoice, actor=None) -> Invoice:
 
 
 def run_validation_stage(invoice: Invoice, actor=None) -> Invoice:
-    """Run all validation rules on the extracted/edited invoice and update status."""
+    """Run validation rules, explainable risk scoring, PO/GRN matching, and approval routing."""
+    from approvals.services import initialize_or_refresh_workflow
+    from procurement.matching import run_invoice_matching
+    from risk_engine.engine import evaluate_invoice_risk
+
     run_invoice_validation(invoice, actor=actor)
+    invoice.refresh_from_db()
+    evaluate_invoice_risk(invoice)
+    run_invoice_matching(invoice)
+    initialize_or_refresh_workflow(invoice)
     invoice.refresh_from_db()
     return invoice
 

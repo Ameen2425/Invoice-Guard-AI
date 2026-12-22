@@ -1,8 +1,12 @@
-"""Live database-backed Dashboard and Analytics aggregation endpoints."""
+"""Live database-backed Dashboard, Analytics, and CSV/PDF Report Export endpoints."""
+import csv
+import io
 from decimal import Decimal
 
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce, TruncMonth
+from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -39,6 +43,11 @@ class DashboardView(APIView):
         )
         total_value = invoices_qs.aggregate(total=Coalesce(Sum('grand_total'), Decimal('0.00')))['total']
         demo_count = invoices_qs.filter(is_demo_data=True).count()
+        today = timezone.localdate()
+        overdue_invoices = invoices_qs.filter(
+            due_date__lt=today
+        ).exclude(status__in=[Invoice.STATUS_REVIEWED, Invoice.STATUS_REJECTED]).count()
+        high_risk_invoices = invoices_qs.filter(risk_level__in=['high', 'critical']).count()
 
         # Monthly processing overview based on real DB rows
         monthly_rows = (
@@ -101,6 +110,8 @@ class DashboardView(APIView):
                 'successfully_processed': successfully_processed,
                 'pending_review': pending_review,
                 'potential_duplicates': potential_duplicates,
+                'overdue_invoices': overdue_invoices,
+                'high_risk_invoices': high_risk_invoices,
                 'total_value': str(total_value),
                 'demo_count': demo_count,
             },
@@ -270,3 +281,78 @@ class AnalyticsOverviewView(APIView):
                 'extraction_by_mode': mode_breakdown,
             },
         })
+
+
+class ReportExportView(APIView):
+    """Export filtered invoice & financial summary reports as CSV or PDF."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        fmt = (request.query_params.get('export_format') or request.query_params.get('type') or 'csv').strip().lower()
+        qs = Invoice.objects.select_related('vendor').order_by('-created_at')
+
+        status_f = request.query_params.get('status', '').strip()
+        if status_f:
+            qs = qs.filter(status=status_f)
+        dept = request.query_params.get('department', '').strip()
+        if dept:
+            qs = qs.filter(department__icontains=dept)
+
+        rows = list(qs[:500])
+
+        if fmt == 'pdf':
+            from reportlab.lib.pagesizes import letter
+            from reportlab.pdfgen import canvas
+
+            buf = io.BytesIO()
+            c = canvas.Canvas(buf, pagesize=letter)
+            w, h = letter
+            c.setFont('Helvetica-Bold', 14)
+            c.drawString(40, h - 45, 'InvoiceGuard AI — Accounts Payable Report')
+            c.setFont('Helvetica', 9)
+            c.drawString(40, h - 62, f'Generated: {timezone.now().strftime("%Y-%m-%d %H:%M UTC")} | Records: {len(rows)}')
+            y = h - 90
+            c.setFont('Helvetica-Bold', 8.5)
+            c.drawString(40, y, 'Invoice #')
+            c.drawString(135, y, 'Vendor')
+            c.drawString(305, y, 'Status')
+            c.drawString(405, y, 'Risk')
+            c.drawRightString(w - 40, y, 'Grand Total')
+            y -= 14
+            c.setFont('Helvetica', 8.5)
+            for inv in rows:
+                if y < 50:
+                    c.showPage()
+                    y = h - 50
+                vendor = (inv.vendor.name if inv.vendor else inv.vendor_name_extracted) or 'Unknown'
+                c.drawString(40, y, (inv.invoice_number or f'#{inv.id}')[:18])
+                c.drawString(135, y, vendor[:30])
+                c.drawString(305, y, inv.status[:18])
+                c.drawString(405, y, f'{inv.risk_score}/100 ({inv.risk_level})')
+                c.drawRightString(w - 40, y, f'{inv.currency} {inv.grand_total or "0.00"}')
+                y -= 13
+            c.save()
+            resp = HttpResponse(buf.getvalue(), content_type='application/pdf')
+            resp['Content-Disposition'] = 'attachment; filename="invoiceguard_report.pdf"'
+            return resp
+
+        # Default CSV export
+        out = io.StringIO()
+        writer = csv.writer(out)
+        writer.writerow([
+            'ID', 'Invoice Number', 'Vendor', 'Department', 'Invoice Date', 'Due Date',
+            'Currency', 'Subtotal', 'Tax', 'Grand Total', 'Status', 'Review Status',
+            'Risk Score', 'Risk Level', 'Matching Status', 'Approval Status',
+        ])
+        for inv in rows:
+            vendor = (inv.vendor.name if inv.vendor else inv.vendor_name_extracted) or ''
+            writer.writerow([
+                inv.id, inv.invoice_number, vendor, inv.department,
+                inv.invoice_date or '', inv.due_date or '', inv.currency,
+                inv.subtotal or '', inv.tax_amount or '', inv.grand_total or '',
+                inv.status, inv.review_status, inv.risk_score, inv.risk_level,
+                inv.matching_status, inv.approval_status,
+            ])
+        resp = HttpResponse(out.getvalue(), content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = 'attachment; filename="invoiceguard_report.csv"'
+        return resp

@@ -87,6 +87,8 @@ class Invoice(models.Model):
     invoice_date = models.DateField(null=True, blank=True, db_index=True)
     due_date = models.DateField(null=True, blank=True, db_index=True)
     po_number = models.CharField(max_length=120, blank=True, default='')
+    payment_terms = models.CharField(max_length=120, blank=True, default='')
+    department = models.CharField(max_length=120, blank=True, default='General Municipal', db_index=True)
     currency = models.CharField(max_length=10, default='USD')
 
     # Financial Breakdown
@@ -108,6 +110,10 @@ class Invoice(models.Model):
     rejection_reason = models.TextField(blank=True, default='')
     reviewer_notes = models.TextField(blank=True, default='')
     manually_edited_fields = models.JSONField(default=list, blank=True)
+    risk_score = models.PositiveSmallIntegerField(default=0, db_index=True)
+    risk_level = models.CharField(max_length=16, default='low', db_index=True)
+    matching_status = models.CharField(max_length=20, default='unmatched', db_index=True)
+    approval_status = models.CharField(max_length=24, default='pending', db_index=True)
     is_demo_data = models.BooleanField(default=False, db_index=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

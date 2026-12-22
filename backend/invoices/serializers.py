@@ -90,6 +90,8 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             'invoice_date',
             'due_date',
             'po_number',
+            'payment_terms',
+            'department',
             'currency',
             'subtotal',
             'tax_amount',
@@ -102,6 +104,10 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             'review_status',
             'review_status_display',
             'open_exceptions_count',
+            'risk_score',
+            'risk_level',
+            'matching_status',
+            'approval_status',
             'average_confidence',
             'extraction_mode',
             'is_demo_data',
@@ -151,7 +157,29 @@ class InvoiceDetailSerializer(InvoiceListSerializer):
             'extraction',
             'exceptions',
             'review_history',
+            'risk_assessment',
+            'match_record',
+            'approval_workflow',
         ]
+
+    risk_assessment = serializers.SerializerMethodField()
+    match_record = serializers.SerializerMethodField()
+    approval_workflow = serializers.SerializerMethodField()
+
+    def get_risk_assessment(self, obj):
+        from risk_engine.serializers import RiskAssessmentSerializer
+        ra = getattr(obj, 'risk_assessment', None)
+        return RiskAssessmentSerializer(ra).data if ra else None
+
+    def get_match_record(self, obj):
+        from procurement.serializers import InvoiceMatchSerializer
+        mr = getattr(obj, 'match_record', None)
+        return InvoiceMatchSerializer(mr).data if mr else None
+
+    def get_approval_workflow(self, obj):
+        from approvals.serializers import ApprovalWorkflowSerializer
+        wf = getattr(obj, 'approval_workflow', None)
+        return ApprovalWorkflowSerializer(wf).data if wf else None
 
     def get_vendor_detail(self, obj):
         if not obj.vendor:
@@ -182,6 +210,8 @@ class InvoiceUpdateSerializer(serializers.ModelSerializer):
             'invoice_date',
             'due_date',
             'po_number',
+            'payment_terms',
+            'department',
             'currency',
             'subtotal',
             'tax_amount',

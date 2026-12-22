@@ -2,24 +2,43 @@
 
 @theme {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-primary: #4F46E5;
-  --color-navy: #111827;
-  --color-canvas: #F8FAFC;
+  --color-primary: #4169E1;
+  --color-violet-accent: #7657E8;
+  --color-navy: #172B4D;
+  --color-canvas: #F7F9FC;
   --color-surface: #FFFFFF;
-  --color-border-subtle: #E5E7EB;
-  --color-success: #16A34A;
-  --color-warning: #D97706;
-  --color-danger: #DC2626;
-  --color-muted: #64748B;
+  --color-light-blue: #EEF4FF;
+  --color-border-subtle: #E6EAF0;
+  --color-success: #12B76A;
+  --color-warning: #F79009;
+  --color-danger: #F04438;
+  --color-muted: #667085;
+}
+
+:root {
+  color-scheme: light;
+  --ig-canvas: #F7F9FC;
+  --ig-surface: #FFFFFF;
+  --ig-surface-alt: #F2F5FA;
+  --ig-light-blue: #EEF4FF;
+  --ig-border: #E6EAF0;
+  --ig-text: #172B4D;
+  --ig-text-muted: #667085;
+  --ig-primary: #4169E1;
+  --ig-accent: #7657E8;
+  --ig-success: #12B76A;
+  --ig-warning: #F79009;
+  --ig-danger: #F04438;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #F8FAFC;
-    color: #111827;
+    background-color: #F7F9FC;
+    color: #172B4D;
     overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
   }
 
   button,
@@ -32,6 +51,17 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.ig-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E6EAF0;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgba(23, 43, 77, 0.04);
 }
 
 /* Subtle custom scrollbar for document panes & tables */

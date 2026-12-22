@@ -184,6 +184,26 @@ class InvoiceValidateStageView(APIView):
         return Response(InvoiceDetailSerializer(invoice).data, status=status.HTTP_200_OK)
 
 
+class InvoiceReExtractView(APIView):
+    """Re-run OCR/AI extraction and validation on an existing invoice document."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        invoice = Invoice.objects.filter(pk=pk).first()
+        if not invoice:
+            return Response({'detail': 'Invoice not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not invoice.file or not invoice.file.storage.exists(invoice.file.name):
+            return Response({'detail': 'Original invoice file is unavailable.'}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            invoice.manually_edited_fields = []
+            invoice.save(update_fields=['manually_edited_fields', 'updated_at'])
+            process_invoice_full_pipeline(invoice, actor=request.user)
+        except Exception as exc:
+            return Response({'detail': f'Re-extraction failed: {exc}'}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+        invoice.refresh_from_db()
+        return Response(InvoiceDetailSerializer(invoice).data, status=status.HTTP_200_OK)
+
+
 class InvoiceDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated]
     queryset = Invoice.objects.select_related(

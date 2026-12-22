@@ -34,7 +34,7 @@ Municipal accounts departments process hundreds of supplier invoices weekly acro
   - **Left Panel**: Authenticated page-by-page document viewer with zoom controls, page navigation, extraction quality metrics, and original file download.
   - **Right Panel**: Editable vendor, header, line-item, and financial forms with visual highlighting (High Confidence, Low Confidence, Missing, Manually Edited), source evidence tooltips, inline exception resolution, `Save Changes` (triggers automatic re-validation), `Mark as Reviewed`, and `Reject` (with mandatory reason).
 - **Full AP Management Suite**: Searchable/sortable/filterable All Invoices & Pending Review queues, dedicated Exceptions & Duplicates workbench, Vendor directory & history profiles, live database-backed Recharts Analytics, and configurable Validation Rules & Staff Settings.
-- **Security**: JWT authentication with refresh rotation & token blacklisting, protected routes, strict document download authorization, environment-driven secrets, and CORS configuration.
+- **Security & Authentication**: Email/username + password authentication with SimpleJWT refresh rotation & token blacklisting, enumeration-safe forgot-password & reset-password email flow, role-based access (`AP Clerk`, `Reviewer`, `Admin`) preventing admin self-escalation on signup, protected routes, strict document download authorization, environment-driven secrets, and CORS configuration.
 
 ---
 
@@ -165,10 +165,12 @@ Open `http://localhost:5173` in your browser. Staff can sign in or register an A
 
 | Method & Path | Purpose |
 | --- | --- |
-| `POST /api/auth/login/` | Obtain JWT access/refresh tokens + user profile |
-| `POST /api/auth/register/` | Register AP Clerk user |
+| `POST /api/auth/login/` | Obtain JWT access/refresh tokens + user profile (email or username) |
+| `POST /api/auth/register/` | Register AP Clerk user (public signup cannot assign admin role) |
 | `POST /api/auth/refresh/` | Rotate JWT access token |
 | `POST /api/auth/logout/` | Blacklist refresh token |
+| `POST /api/auth/forgot-password/` | Send password reset email (enumeration-safe) |
+| `POST /api/auth/reset-password/` | Confirm password reset with uid and token |
 | `GET, PATCH /api/auth/me/` | Retrieve/update current user profile |
 | `POST /api/auth/change-password/` | Update account password |
 | `GET /api/analytics/dashboard/` | Real DB KPIs, monthly trends, status distribution, recent activity |

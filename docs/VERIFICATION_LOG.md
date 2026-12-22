@@ -92,3 +92,71 @@ Tested across **Dashboard, All Invoices, Invoice Review, Upload, Exceptions, Ven
 ### Recorded Limitations
 - **Missing-Information PDF:** `vendor_address` present in the document was not captured by the local parser.
 - **Severely Blurred Scan (`7/100` clarity):** Poor image quality prevented extraction of unreadable fields, which require manual human verification against the original scan rather than being assumed absent.
+
+
+---
+
+## 6. Enterprise Platform Upgrade Verification (2026-12-22)
+
+### Automated Backend Suite Against MySQL 8.0.46 (`invoiceguard_db` / `test_invoiceguard_db`)
+- **Command:** `.\.venv\Scripts\python.exe manage.py test invoices.tests --verbosity=2`
+- **Result:** **13 / 13 PASSED** (`0` failed, `0` errors) in `60.2s` (all 9 core tests + 3 extraction regression tests + `test_risk_matching_approvals_sod_audit_rbac_and_exports` covering 0–100 risk scoring, 3-way PO/GRN/Invoice matching, separation-of-duties `403` enforcement, immutable `/api/v1/audit/` `405` protection, RBAC `/api/v1/auth/users/`, and CSV/PDF report exports).
+
+### Frontend Lint & Code-Split Production Build
+- **`npm run lint` (`oxlint`)**: **PASS** (`0` errors, `21` non-blocking warnings across 30 files).
+- **`npm run build` (`vite build`)**: **PASS** (`3.14s`, `3368` modules, route-level `React.lazy` chunks; main `index.js` reduced from `1,092 KB` to `511.43 KB`).
+
+### Playwright Enterprise & 12-Viewport Responsive Matrix (`http://localhost:5173`)
+- **Routes Verified (`11/11` PASS):** `/`, `/upload`, `/invoices`, `/exceptions`, `/risk`, `/procurement`, `/approvals`, `/vendors`, `/analytics`, `/audit`, `/settings`, plus Light/Dark theme toggle.
+- **Responsive Viewports (`12/12` PASS, `0` horizontal overflow across all tested routes):** `320px`, `360px`, `375px`, `390px`, `430px`, `768px`, `1024px`, `1280px`, `1366px`, `1440px`, `1920px`, `2560px`.
+- **Console / Page / API Errors:** `0` console errors, `0` uncaught page errors, `0` failed API requests (`>= 400`).
+
+
+---
+
+## 7. Premium Light-Theme Redesign & Multi-Method Auth Verification (2026-12-22)
+
+### Automated Backend Tests on MySQL 8.0.46 (`invoiceguard_db` / `test_invoiceguard_db`)
+- **Command:** `.\.venv\Scripts\python.exe manage.py test invoices.tests --verbosity=2`
+- **Result:** **16 / 16 PASSED** (`0` failed, `0` errors) — including `MultiMethodAuthTestSuite` (`test_phone_otp_send_verify_expiry_and_attempt_limits`, `test_email_otp_and_password_reset`, `test_signup_prevents_admin_escalation_and_google_oidc_verification`).
+- **Note on External Providers:** Live SMS (Twilio/Webhook), live SMTP Email, and live Google OAuth 2.0 browser sign-in require real provider credentials in `backend/.env` (`TWILIO_*` / `SMS_WEBHOOK_URL`, `EMAIL_HOST_*`, `GOOGLE_OAUTH_CLIENT_ID`). Automated tests verify HMAC-SHA256 OTP hashing, 5-minute expiry, attempt limits, console dev dispatch, and Google ID token verification via mocked OIDC claims.
+
+### Frontend Lint & Build
+- **`npm run lint` (`oxlint`)**: **PASS** (`0` errors, `21` non-blocking warnings across 34 files).
+- **`npm run build` (`vite build`)**: **PASS** (`2.61s`, `3372` modules).
+
+### Playwright Light-Theme Only & Multi-Method Auth QA (`http://localhost:5173`)
+- **Auth UI:** Split-screen Light Theme (`"Smarter Invoice Processing. Better Financial Control."`), Phone OTP (`+91` & international codes, 6-box `OTPInput` verified), Email OTP flow, Continue with Google button, Staff Password + Forgot Password, and `/signup` registration page all verified.
+- **Light Theme Only:** Verified `!document.documentElement.classList.contains('dark')` across all 11 workspace routes.
+- **Responsive Matrix (`0` horizontal overflow):** `320px`, `375px`, `430px`, `768px`, `1024px`, `1366px`, `1920px`, `2560px` all **PASS**.
+- **Console / Page / API Errors:** `0` console errors, `0` uncaught page errors, `0` failed API requests.
+
+
+---
+
+## 8. Real SMS/Email/Google Provider Hardening & Clean User Error Verification (2026-12-22)
+
+- **Backend Test Suite (`.\.venv\Scripts\python.exe manage.py test invoices.tests --verbosity=2` on MySQL 8.0.46):** **17 / 17 PASSED** (`0` failed, `0` errors), including `test_msg91_provider_cooldown_and_authenticated_linking` (MSG91 API dispatch + 503 failure handling, 30s resend cooldown 429, authenticated `/api/auth/link-phone/` & `/api/auth/link-email/`) and Google token audience mismatch (`401`).
+- **Django System Check:** `System check identified no issues (0 silenced).`
+- **Frontend Lint & Build:** `npm run lint` (`0` errors, `21` warnings) and `npm run build` (`3.21s`, `3372` modules) passed.
+- **Provider Readiness:** MSG91, Twilio, Webhook SMS, HTML Email OTP (`smtp`), and Google OAuth 2.0 OIDC are fully wired via `backend/.env.example` and `frontend/.env.example`. Live external delivery requires real credentials in `backend/.env` and `frontend/.env`.
+
+
+
+---
+
+## 9. OTP & Google Removal + Traditional Password Auth Light-Theme Verification (2026-12-22)
+
+- **Scope:** Removed all Phone OTP, Email OTP, and Google OAuth UI, routes, views, tests, and environment configuration; implemented clean Light-Theme `/login`, `/signup`, `/forgot-password`, and `/reset-password` flows using Django + SimpleJWT email/username + password authentication.
+- **Django System Check:** `.\.venv\Scripts\python.exe manage.py check` — `System check identified no issues (0 silenced).`
+- **Backend Test Suite (`.\.venv\Scripts\python.exe manage.py test invoices.tests --verbosity=2` on MySQL 8.0.46 `test_invoiceguard_db`):** **18 / 18 PASSED** (`0` failed, `0` errors), including `AuthenticationSecurityTestSuite`:
+  - `test_username_and_email_login_and_invalid_credentials`
+  - `test_signup_prevents_admin_escalation_and_duplicate_email`
+  - `test_jwt_refresh_logout_and_role_permissions`
+  - `test_forgot_password_enumeration_safe_and_reset_confirm`
+  - `test_removed_otp_and_google_endpoints_return_404`
+- **Frontend Lint & Build:** `npm run lint` (`0` errors, `21` warnings across 35 files) and `npm run build` (`vite build`, `4.36s`, `3373` modules) passed.
+- **Playwright Browser Verification (`http://localhost:5173`):**
+  - Public routes (`/login`, `/signup`, `/forgot-password`) verified at `1920px`, `1366px`, `768px`, `430px`, `375px`, and `320px`: `0` horizontal overflow, `rgb(247, 249, 252)` (`#F7F9FC`) light background, no OTP or Google UI text.
+  - Password sign-in (`admin_ap`) redirected cleanly to `/`.
+  - Authenticated routes (`/`, `/invoices`, `/settings`) verified at `1366px`, `768px`, and `320px`: `0` horizontal overflow, `0` console errors, `0` page errors, `0` API failures (`>= 400`).

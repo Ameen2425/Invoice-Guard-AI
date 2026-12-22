@@ -8,25 +8,25 @@ const VARIANTS = {
   success: {
     icon: CheckCircle2,
     border: 'border-emerald-200',
-    iconColor: 'text-[#16A34A]',
+    iconColor: 'text-[#12B76A]',
     bg: 'bg-white',
   },
   error: {
     icon: XCircle,
     border: 'border-red-200',
-    iconColor: 'text-[#DC2626]',
+    iconColor: 'text-[#F04438]',
     bg: 'bg-white',
   },
   warning: {
     icon: AlertTriangle,
     border: 'border-amber-200',
-    iconColor: 'text-[#D97706]',
+    iconColor: 'text-[#F79009]',
     bg: 'bg-white',
   },
   info: {
     icon: Info,
-    border: 'border-indigo-200',
-    iconColor: 'text-[#4F46E5]',
+    border: 'border-[#D5E2FF]',
+    iconColor: 'text-[#4169E1]',
     bg: 'bg-white',
   },
 };
@@ -79,8 +79,8 @@ export function ToastProvider({ children }) {
               >
                 <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${style.iconColor}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#111827]">{t.title}</p>
-                  {t.message && <p className="mt-0.5 text-xs leading-relaxed text-[#64748B]">{t.message}</p>}
+                  <p className="text-sm font-semibold text-[#172B4D]">{t.title}</p>
+                  {t.message && <p className="mt-0.5 text-xs leading-relaxed text-[#667085]">{t.message}</p>}
                 </div>
                 <button
                   type="button"

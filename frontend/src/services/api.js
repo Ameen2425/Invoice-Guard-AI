@@ -105,9 +105,12 @@ export const authApi = {
   login: (credentials) => api.post('/auth/login/', credentials),
   register: (payload) => api.post('/auth/register/', payload),
   logout: (refresh) => api.post('/auth/logout/', { refresh }),
-  me: () => api.get('/auth/me/'),
-  updateMe: (payload) => api.patch('/auth/me/', payload),
+  me: () => api.get('/auth/profile/'),
+  updateMe: (payload) => api.patch('/auth/profile/', payload),
   changePassword: (payload) => api.post('/auth/change-password/', payload),
+  forgotPassword: (email) => api.post('/auth/forgot-password/', { email }),
+  resetPassword: (payload) => api.post('/auth/reset-password/', payload),
+  history: () => api.get('/auth/history/'),
 };
 
 export const invoicesApi = {
@@ -123,6 +126,7 @@ export const invoicesApi = {
     });
   },
   extractStage: (id) => api.post(`/invoices/${id}/extract/`),
+  reExtract: (id) => api.post(`/invoices/${id}/re-extract/`),
   validateStage: (id) => api.post(`/invoices/${id}/validate/`),
   update: (id, payload) => api.patch(`/invoices/${id}/`, payload),
   reviewAction: (id, payload) => api.post(`/invoices/${id}/review/`, payload),
@@ -160,6 +164,45 @@ export const validationApi = {
 export const analyticsApi = {
   dashboard: () => api.get('/analytics/dashboard/'),
   overview: () => api.get('/analytics/overview/'),
+  exportBlob: (format = 'csv') =>
+    api.get('/analytics/export/', { params: { export_format: format }, responseType: 'blob' }),
+};
+
+export const auditApi = {
+  list: (params) => api.get('/audit/', { params }),
+};
+
+export const notificationsApi = {
+  list: (params) => api.get('/notifications/', { params }),
+  markRead: (id) => api.post(`/notifications/${id}/read/`),
+  markAllRead: () => api.post('/notifications/read-all/'),
+};
+
+export const adminUsersApi = {
+  list: () => api.get('/auth/users/'),
+  updateRole: (id, payload) => api.patch(`/auth/users/${id}/`, payload),
+};
+
+export const riskApi = {
+  list: (params) => api.get('/risk/', { params }),
+  evaluate: (invoiceId) => api.post(`/risk/evaluate/${invoiceId}/`),
+};
+
+export const procurementApi = {
+  listPOs: (params) => api.get('/procurement/purchase-orders/', { params }),
+  createPO: (payload) => api.post('/procurement/purchase-orders/', payload),
+  listGRNs: (params) => api.get('/procurement/goods-receipts/', { params }),
+  createGRN: (payload) => api.post('/procurement/goods-receipts/', payload),
+  listMatches: (params) => api.get('/procurement/matches/', { params }),
+  runMatch: (invoiceId, purchaseOrderId = null) =>
+    api.post(`/procurement/matches/run/${invoiceId}/`, purchaseOrderId ? { purchase_order_id: purchaseOrderId } : {}),
+};
+
+export const approvalsApi = {
+  listRules: () => api.get('/approvals/rules/'),
+  createRule: (payload) => api.post('/approvals/rules/', payload),
+  listWorkflows: (params) => api.get('/approvals/workflows/', { params }),
+  act: (workflowId, payload) => api.post(`/approvals/workflows/${workflowId}/action/`, payload),
 };
 
 export default api;

@@ -18,25 +18,60 @@ def _get_ocr():
     return _ocr_instance
 
 
+def preprocess_for_ocr(image_bgr: np.ndarray) -> np.ndarray:
+    """
+    Apply non-destructive OCR preprocessing:
+    1) Upscale small images for character clarity
+    2) Gentle bilateral denoising preserving text edges
+    3) CLAHE luminance contrast enhancement for low-contrast scans
+    4) Conservative deskewing when dominant text angle is between 0.5 and 12 degrees.
+    """
+    h, w = image_bgr.shape[:2]
+    img = image_bgr
+    if max(h, w) < 1200:
+        scale = 1400.0 / max(h, w)
+        img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
+
+    # Mild edge-preserving denoise + CLAHE on L-channel
+    denoised = cv2.bilateralFilter(img, d=5, sigmaColor=40, sigmaSpace=40)
+    lab = cv2.cvtColor(denoised, cv2.COLOR_BGR2LAB)
+    l_ch, a_ch, b_ch = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=1.8, tileGridSize=(8, 8))
+    l_eq = clahe.apply(l_ch)
+    enhanced = cv2.cvtColor(cv2.merge((l_eq, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+
+    # Conservative deskew via minAreaRect on dark foreground pixels
+    gray = cv2.cvtColor(enhanced, cv2.COLOR_BGR2GRAY)
+    thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
+    coords = np.column_stack(np.where(thresh > 0))
+    if len(coords) > 250:
+        angle = cv2.minAreaRect(coords)[-1]
+        if angle < -45:
+            angle = -(90 + angle)
+        else:
+            angle = -angle
+        if 0.5 <= abs(angle) <= 12.0:
+            eh, ew = enhanced.shape[:2]
+            mat = cv2.getRotationMatrix2D((ew / 2.0, eh / 2.0), angle, 1.0)
+            enhanced = cv2.warpAffine(
+                enhanced,
+                mat,
+                (ew, eh),
+                flags=cv2.INTER_CUBIC,
+                borderMode=cv2.BORDER_REPLICATE,
+            )
+    return enhanced
+
+
 def run_ocr_on_image(image_bgr: np.ndarray, page_number: int = 1) -> List[dict]:
     """
-    Execute RapidOCR on a BGR image and return lines sorted top-to-bottom, left-to-right.
+    Execute RapidOCR on a preprocessed BGR image and return lines sorted top-to-bottom, left-to-right.
     Each line: {page, text, confidence, bbox: [x0, y0, x1, y1]} normalized 0..1.
     """
     if image_bgr is None or image_bgr.size == 0:
         return []
 
-    h, w = image_bgr.shape[:2]
-    # Upscale small images slightly for OCR readability without faking blur sharpness
-    ocr_input = image_bgr
-    if max(h, w) < 1000:
-        scale = 1200.0 / max(h, w)
-        ocr_input = cv2.resize(
-            image_bgr,
-            (int(w * scale), int(h * scale)),
-            interpolation=cv2.INTER_CUBIC,
-        )
-
+    ocr_input = preprocess_for_ocr(image_bgr)
     oh, ow = ocr_input.shape[:2]
     engine = _get_ocr()
     result, _ = engine(ocr_input)

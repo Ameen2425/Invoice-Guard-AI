@@ -544,3 +544,308 @@ class ExtractionRegressionTestSuite(APITestCase):
         self.assertLess(parsed['field_confidences']['invoice_number'], 0.75)
 
 
+class EnterpriseModulesTestSuite(APITestCase):
+    """Tests for Risk Engine, 3-Way Matching, Approval Separation of Duties, Audit, RBAC, and Exports."""
+
+    def setUp(self):
+        self.clerk = User.objects.create_user(
+            username='clerk_sam',
+            email='sam@citycouncil.gov',
+            password='StrongPassword!2026',
+            role=User.ROLE_CLERK,
+        )
+        self.reviewer = User.objects.create_user(
+            username='rev_maya',
+            email='maya@citycouncil.gov',
+            password='StrongPassword!2026',
+            role=User.ROLE_REVIEWER,
+        )
+        self.admin = User.objects.create_user(
+            username='admin_root',
+            email='admin@citycouncil.gov',
+            password='StrongPassword!2026',
+            role=User.ROLE_ADMIN,
+        )
+        ValidationConfig.get_active()
+        self.vendor = Vendor.objects.create(
+            name='Civic Infrastructure Corp.',
+            tax_id='EIN-44-556677',
+            is_verified=True,
+        )
+
+    def test_risk_matching_approvals_sod_audit_rbac_and_exports(self):
+        from procurement.models import GoodsReceipt, GoodsReceiptLineItem, PurchaseOrder, PurchaseOrderLineItem
+        from approvals.models import ApprovalWorkflow
+        from audit.models import AuditEvent
+
+        # 1. Create PO & GRN for 3-way matching
+        po = PurchaseOrder.objects.create(
+            po_number='PO-2026-999',
+            vendor=self.vendor,
+            department='Public Works',
+            order_date=date.today() - timedelta(days=15),
+        )
+        po_line = PurchaseOrderLineItem.objects.create(
+            purchase_order=po,
+            line_number=1,
+            description='Storm Drain Grates',
+            quantity=Decimal('10.000'),
+            unit_price=Decimal('100.00'),
+        )
+        po.recalculate_total()
+
+        grn = GoodsReceipt.objects.create(
+            grn_number='GRN-2026-999',
+            purchase_order=po,
+            received_by=self.clerk,
+            received_date=date.today() - timedelta(days=10),
+        )
+        GoodsReceiptLineItem.objects.create(
+            goods_receipt=grn,
+            po_line_item=po_line,
+            quantity_received=Decimal('10.000'),
+        )
+
+        # 2. Clerk uploads matching PDF invoice via /api/v1/
+        self.client.force_authenticate(user=self.clerk)
+        pdf = build_pdf_invoice_bytes(
+            vendor_name='Civic Infrastructure Corp.',
+            vendor_address='100 Civic Way',
+            vendor_email='ar@civicinfra.example',
+            vendor_tax_id='EIN-44-556677',
+            invoice_number='CIC-2026-999',
+            invoice_date=(date.today() - timedelta(days=5)).isoformat(),
+            due_date=(date.today() + timedelta(days=25)).isoformat(),
+            po_number='PO-2026-999',
+            line_items=[('Storm Drain Grates', 10, 100.00, 1000.00)],
+            subtotal=1000.00,
+            tax_amount=80.00,
+            shipping=0.00,
+            discount=0.00,
+            grand_total=1080.00,
+        )
+        up = self.client.post(
+            '/api/v1/invoices/upload/',
+            {'file': SimpleUploadedFile('cic_999.pdf', pdf, content_type='application/pdf')},
+            format='multipart',
+        )
+        self.assertEqual(up.status_code, status.HTTP_201_CREATED)
+        inv_id = up.data['id']
+        self.assertEqual(up.data['matching_status'], 'matched')
+        self.assertEqual(up.data['match_record']['match_type'], 'three_way')
+        self.assertIsNotNone(up.data['risk_assessment'])
+
+        # 3. Separation of duties: clerk who uploaded cannot approve their own workflow
+        wf_id = up.data['approval_workflow']['id']
+        self_approve = self.client.post(
+            f'/api/v1/approvals/workflows/{wf_id}/action/',
+            {'decision': 'approved', 'comment': 'Self approval attempt'},
+            format='json',
+        )
+        self.assertEqual(self_approve.status_code, status.HTTP_403_FORBIDDEN)
+
+        # RBAC: clerk cannot access admin user directory
+        self.assertEqual(self.client.get('/api/v1/auth/users/').status_code, status.HTTP_403_FORBIDDEN)
+
+        # Immutable audit log: POST/DELETE blocked with 405
+        AuditEvent.record('INVOICE_UPLOADED', 'invoice', inv_id, 'Uploaded CIC-2026-999', actor=self.clerk)
+        self.assertEqual(self.client.get('/api/v1/audit/').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.post('/api/v1/audit/', {}, format='json').status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+        # 4. Reviewer approves workflow step cleanly
+        self.client.force_authenticate(user=self.reviewer)
+        rev_approve = self.client.post(
+            f'/api/v1/approvals/workflows/{wf_id}/action/',
+            {'decision': 'approved', 'comment': '3-way match verified'},
+            format='json',
+        )
+        self.assertEqual(rev_approve.status_code, status.HTTP_200_OK)
+        self.assertEqual(rev_approve.data['status'], ApprovalWorkflow.STATUS_APPROVED)
+
+        # 5. Admin accesses user list & CSV/PDF report exports
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.client.get('/api/v1/auth/users/').status_code, status.HTTP_200_OK)
+        csv_resp = self.client.get('/api/v1/analytics/export/?export_format=csv')
+        self.assertEqual(csv_resp.status_code, status.HTTP_200_OK)
+        self.assertIn(b'CIC-2026-999', csv_resp.content)
+        pdf_resp = self.client.get('/api/v1/analytics/export/?export_format=pdf')
+        self.assertEqual(pdf_resp.status_code, status.HTTP_200_OK)
+        self.assertTrue(pdf_resp.content.startswith(b'%PDF'))
+
+
+class AuthenticationSecurityTestSuite(APITestCase):
+    """Tests for Email/Username + Password Login, Signup role restrictions, JWT refresh/logout, Password Reset, and OTP/Google removal."""
+
+    def test_username_and_email_login_and_invalid_credentials(self):
+        user = User.objects.create_user(
+            username='clerk_login_01',
+            email='clerk.login@citycouncil.gov',
+            password='StrongPassword!2026',
+            role=User.ROLE_CLERK,
+        )
+
+        # Login with username
+        r_user = self.client.post(
+            '/api/auth/login/',
+            {'username': 'clerk_login_01', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(r_user.status_code, status.HTTP_200_OK)
+        self.assertIn('access', r_user.data)
+        self.assertIn('refresh', r_user.data)
+        self.assertEqual(r_user.data['user']['username'], user.username)
+
+        # Login with email
+        r_email = self.client.post(
+            '/api/auth/login/',
+            {'username': 'clerk.login@citycouncil.gov', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(r_email.status_code, status.HTTP_200_OK)
+        self.assertIn('access', r_email.data)
+
+        # Invalid password must return 401
+        r_bad = self.client.post(
+            '/api/auth/login/',
+            {'username': 'clerk.login@citycouncil.gov', 'password': 'WrongPassword!123'},
+            format='json',
+        )
+        self.assertEqual(r_bad.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_signup_prevents_admin_escalation_and_duplicate_email(self):
+        # Self-signup attempting role='admin' must still be restricted to AP Clerk
+        reg = self.client.post(
+            '/api/auth/register/',
+            {
+                'username': 'new_clerk_01',
+                'email': 'newclerk@citycouncil.gov',
+                'phone_number': '+919988776655',
+                'first_name': 'New',
+                'last_name': 'Clerk',
+                'organization_name': 'City Finance',
+                'account_type': 'ap_clerk',
+                'role': 'admin',
+                'terms_accepted': True,
+                'password': 'StrongPassword!2026',
+                'password_confirm': 'StrongPassword!2026',
+            },
+            format='json',
+        )
+        self.assertEqual(reg.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(reg.data['user']['role'], User.ROLE_CLERK)
+        self.assertIn('access', reg.data)
+
+        # Duplicate email must be rejected
+        dup = self.client.post(
+            '/api/auth/register/',
+            {
+                'username': 'new_clerk_02',
+                'email': 'newclerk@citycouncil.gov',
+                'first_name': 'Dup',
+                'last_name': 'Clerk',
+                'password': 'StrongPassword!2026',
+                'password_confirm': 'StrongPassword!2026',
+            },
+            format='json',
+        )
+        self.assertEqual(dup.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_jwt_refresh_logout_and_role_permissions(self):
+        clerk = User.objects.create_user(
+            username='clerk_perm_01',
+            email='clerk.perm@citycouncil.gov',
+            password='StrongPassword!2026',
+            role=User.ROLE_CLERK,
+        )
+
+        # Non-admin clerk cannot access admin-only user list
+        self.client.force_authenticate(user=clerk)
+        admin_list = self.client.get('/api/auth/users/')
+        self.assertEqual(admin_list.status_code, status.HTTP_403_FORBIDDEN)
+        self.client.force_authenticate(user=None)
+
+        # Login -> Refresh -> Logout blacklist
+        login_resp = self.client.post(
+            '/api/auth/login/',
+            {'username': 'clerk_perm_01', 'password': 'StrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(login_resp.status_code, status.HTTP_200_OK)
+        refresh_token = login_resp.data['refresh']
+        access_token = login_resp.data['access']
+
+        refresh_resp = self.client.post('/api/auth/refresh/', {'refresh': refresh_token}, format='json')
+        self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
+        self.assertIn('access', refresh_resp.data)
+        new_refresh = refresh_resp.data.get('refresh', refresh_token)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token}')
+        logout_resp = self.client.post('/api/auth/logout/', {'refresh': new_refresh}, format='json')
+        self.assertEqual(logout_resp.status_code, status.HTTP_200_OK)
+
+        # Blacklisted refresh token must fail
+        reuse_resp = self.client.post('/api/auth/refresh/', {'refresh': new_refresh}, format='json')
+        self.assertEqual(reuse_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_forgot_password_enumeration_safe_and_reset_confirm(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        user = User.objects.create_user(
+            username='reset_tester',
+            email='reset.tester@citycouncil.gov',
+            password='OldPassword!2026',
+            role=User.ROLE_CLERK,
+        )
+
+        # Enumeration-safe: both existing and unknown email return 200 with generic message
+        r_known = self.client.post('/api/auth/forgot-password/', {'email': 'reset.tester@citycouncil.gov'}, format='json')
+        r_unknown = self.client.post('/api/auth/forgot-password/', {'email': 'nobody@citycouncil.gov'}, format='json')
+        self.assertEqual(r_known.status_code, status.HTTP_200_OK)
+        self.assertEqual(r_unknown.status_code, status.HTTP_200_OK)
+        self.assertEqual(r_known.data['detail'], r_unknown.data['detail'])
+
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+
+        # Confirm reset succeeds and updates password
+        r_reset = self.client.post(
+            '/api/auth/reset-password/',
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'NewStrongPassword!2026',
+                'confirm_password': 'NewStrongPassword!2026',
+            },
+            format='json',
+        )
+        self.assertEqual(r_reset.status_code, status.HTTP_200_OK)
+
+        # Can now login with new password, and old token cannot be reused
+        r_login = self.client.post(
+            '/api/auth/login/',
+            {'username': 'reset.tester@citycouncil.gov', 'password': 'NewStrongPassword!2026'},
+            format='json',
+        )
+        self.assertEqual(r_login.status_code, status.HTTP_200_OK)
+
+        r_reuse = self.client.post(
+            '/api/auth/reset-password/',
+            {
+                'uid': uid,
+                'token': token,
+                'new_password': 'AnotherPassword!2026',
+                'confirm_password': 'AnotherPassword!2026',
+            },
+            format='json',
+        )
+        self.assertEqual(r_reuse.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_removed_otp_and_google_endpoints_return_404(self):
+        self.assertEqual(self.client.post('/api/auth/phone/send-otp/', {}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.post('/api/auth/email/send-otp/', {}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.post('/api/auth/google/', {}, format='json').status_code, status.HTTP_404_NOT_FOUND)
+
+
+

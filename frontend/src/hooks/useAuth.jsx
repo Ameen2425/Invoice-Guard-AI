@@ -42,6 +42,12 @@ export function AuthProvider({ children }) {
     return res.data.user;
   };
 
+  const applyAuthSession = (data) => {
+    setStoredTokens({ access: data.access, refresh: data.refresh });
+    setUser(data.user);
+    return data.user;
+  };
+
   const register = async (payload) => {
     const res = await authApi.register(payload);
     setStoredTokens({ access: res.data.access, refresh: res.data.refresh });
@@ -64,7 +70,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser: loadUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, applyAuthSession, register, logout, refreshUser: loadUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

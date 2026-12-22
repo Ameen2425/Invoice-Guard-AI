@@ -25,19 +25,21 @@ import {
 import { EmptyState } from '../components/common/EmptyState';
 import { CardSkeleton, KpiSkeletonGrid } from '../components/common/Skeleton';
 import { DemoBadge, ExceptionTypeBadge, InvoiceStatusBadge } from '../components/common/StatusBadge';
+import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { analyticsApi, invoicesApi } from '../services/api';
 import { extractApiError, formatCurrency, formatDate, formatDateTime } from '../utils/formatters';
 
 const STATUS_BAR_COLORS = {
-  ready_for_review: '#4F46E5',
-  needs_review: '#D97706',
-  possible_duplicate: '#DC2626',
-  reviewed: '#16A34A',
-  rejected: '#64748B',
+  ready_for_review: '#4169E1',
+  needs_review: '#F79009',
+  possible_duplicate: '#F04438',
+  reviewed: '#12B76A',
+  rejected: '#667085',
 };
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -101,7 +103,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={loadDashboard}
-            className="rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white hover:bg-[#4338CA]"
+            className="rounded-lg bg-[#4169E1] px-4 py-2 text-sm font-medium text-white hover:bg-[#3558C8]"
           >
             Retry
           </button>
@@ -123,7 +125,7 @@ export function DashboardPage() {
       value: kpis.total_invoices ?? 0,
       sub: `${formatCurrency(kpis.total_value || 0)} cumulative total`,
       icon: FileText,
-      iconBg: 'bg-indigo-50 text-[#4F46E5]',
+      iconBg: 'bg-[#EEF4FF] text-[#4169E1]',
       to: '/invoices',
     },
     {
@@ -131,7 +133,7 @@ export function DashboardPage() {
       value: kpis.successfully_processed ?? 0,
       sub: 'Human reviewed & verified',
       icon: CheckCircle2,
-      iconBg: 'bg-emerald-50 text-[#16A34A]',
+      iconBg: 'bg-emerald-50 text-[#12B76A]',
       to: '/invoices?status=reviewed',
     },
     {
@@ -139,7 +141,7 @@ export function DashboardPage() {
       value: kpis.pending_review ?? 0,
       sub: 'Awaiting AP officer action',
       icon: Clock,
-      iconBg: 'bg-amber-50 text-[#D97706]',
+      iconBg: 'bg-amber-50 text-[#F79009]',
       to: '/pending-review',
     },
     {
@@ -147,31 +149,41 @@ export function DashboardPage() {
       value: kpis.potential_duplicates ?? 0,
       sub: 'Flagged by multi-factor match',
       icon: CopyCheck,
-      iconBg: 'bg-red-50 text-[#DC2626]',
+      iconBg: 'bg-red-50 text-[#F04438]',
       to: '/exceptions?exception_type=potential_duplicate',
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Header Row + Quick Upload CTA */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      {/* Welcome Section + Quick Actions */}
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E6EAF0] bg-white p-5 sm:flex-row sm:items-center">
         <div>
-          <p className="text-sm text-[#64748B]">
-            Real-time accounts payable extraction, validation, and human verification overview.
+          <h2 className="text-lg font-bold tracking-tight text-[#172B4D]">
+            Welcome back, {user?.first_name || user?.username || 'Finance Officer'}
+          </h2>
+          <p className="mt-0.5 text-sm text-[#667085]">
+            {user?.organization_name || 'City Council Finance'} · Real-time invoice extraction,
+            risk intelligence &amp; human approval overview.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
+            to="/risk"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#E6EAF0] bg-[#F7F9FC] px-3.5 py-2 text-xs font-semibold text-[#172B4D] hover:bg-[#EEF4FF] hover:text-[#4169E1]"
+          >
+            High-Risk ({kpis.high_risk_invoices ?? 0}) · Overdue ({kpis.overdue_invoices ?? 0})
+          </Link>
+          <Link
             to="/pending-review"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-sm font-medium text-[#111827] hover:bg-slate-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#E6EAF0] bg-white px-3.5 py-2 text-sm font-medium text-[#172B4D] hover:bg-[#F7F9FC]"
           >
             Review Queue
-            <ArrowRight className="h-4 w-4 text-[#64748B]" />
+            <ArrowRight className="h-4 w-4 text-[#667085]" />
           </Link>
           <Link
             to="/upload"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#4338CA]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#4169E1] px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-[#3558C8]"
           >
             <UploadCloud className="h-4 w-4" />
             Quick Upload Invoice
@@ -181,10 +193,10 @@ export function DashboardPage() {
 
       {/* Transparent Demo Data Notice when demo records exist */}
       {kpis.demo_count > 0 && (
-        <div className="flex flex-col justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#D5E2FF] bg-[#EEF4FF]/70 px-4 py-3 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5">
-            <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#4F46E5]" />
-            <p className="text-xs leading-relaxed text-[#111827]">
+            <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#4169E1]" />
+            <p className="text-xs leading-relaxed text-[#172B4D]">
               <span className="font-semibold">Demo Dataset Active:</span> {kpis.demo_count} sample
               invoice(s) generated from real PDF/PNG test fixtures are included in current database
               metrics and clearly tagged <span className="font-semibold">DEMO SAMPLE</span>.
@@ -192,7 +204,7 @@ export function DashboardPage() {
           </div>
           <Link
             to="/settings"
-            className="shrink-0 text-xs font-semibold text-[#4F46E5] hover:underline"
+            className="shrink-0 text-xs font-semibold text-[#4169E1] hover:underline"
           >
             Manage Demo Data
           </Link>
@@ -207,18 +219,18 @@ export function DashboardPage() {
             <Link
               key={card.label}
               to={card.to}
-              className="group rounded-xl border border-[#E5E7EB] bg-white p-5 transition hover:border-indigo-200 hover:shadow-xs"
+              className="group rounded-xl border border-[#E6EAF0] bg-white p-5 transition hover:border-[#D5E2FF] hover:shadow-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-[#64748B]">{card.label}</span>
+                <span className="text-xs font-medium text-[#667085]">{card.label}</span>
                 <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.iconBg}`}>
                   <Icon className="h-4.5 w-4.5" />
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-bold tracking-tight text-[#111827] tabular-nums">
+              <p className="mt-3 text-3xl font-bold tracking-tight text-[#172B4D] tabular-nums">
                 {card.value}
               </p>
-              <p className="mt-1 text-xs text-[#64748B] group-hover:text-[#4F46E5]">{card.sub}</p>
+              <p className="mt-1 text-xs text-[#667085] group-hover:text-[#4169E1]">{card.sub}</p>
             </Link>
           );
         })}
@@ -234,7 +246,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 to="/upload"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#4F46E5] px-4 py-2 text-sm font-medium text-white hover:bg-[#4338CA]"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#4169E1] px-4 py-2 text-sm font-medium text-white hover:bg-[#3558C8]"
               >
                 <UploadCloud className="h-4 w-4" />
                 Upload Real Invoice
@@ -243,9 +255,9 @@ export function DashboardPage() {
                 type="button"
                 onClick={handleLoadDemoSamples}
                 disabled={seeding}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-slate-50 disabled:opacity-60"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#E6EAF0] bg-white px-4 py-2 text-sm font-medium text-[#172B4D] hover:bg-slate-50 disabled:opacity-60"
               >
-                <Sparkles className="h-4 w-4 text-[#4F46E5]" />
+                <Sparkles className="h-4 w-4 text-[#4169E1]" />
                 {seeding ? 'Generating & Running OCR...' : 'Load 5 Sample Test Invoices'}
               </button>
             </div>
@@ -256,38 +268,38 @@ export function DashboardPage() {
           {/* Sections A & B: Charts */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             {/* A. Invoice Processing Overview */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5 xl:col-span-2">
+            <div className="rounded-xl border border-[#E6EAF0] bg-white p-5 xl:col-span-2">
               <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111827]">Invoice Processing Overview</h2>
-                  <p className="text-xs text-[#64748B]">
+                  <h2 className="text-sm font-semibold text-[#172B4D]">Invoice Processing Overview</h2>
+                  <p className="text-xs text-[#667085]">
                     Monthly volume, processed approvals, pending queue, and exception trends
                   </p>
                 </div>
               </div>
               {monthly.length === 0 ? (
-                <div className="flex h-64 items-center justify-center text-xs text-[#64748B]">
+                <div className="flex h-64 items-center justify-center text-xs text-[#667085]">
                   No monthly trend data yet.
                 </div>
               ) : (
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={monthly} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                      <XAxis dataKey="label" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E6EAF0" vertical={false} />
+                      <XAxis dataKey="label" tick={{ fill: '#667085', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fill: '#667085', fontSize: 12 }} axisLine={false} tickLine={false} />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: '#FFFFFF',
-                          borderColor: '#E5E7EB',
+                          borderColor: '#E6EAF0',
                           borderRadius: '0.75rem',
                           fontSize: '12px',
                         }}
                       />
-                      <Bar dataKey="volume" name="Total Volume" fill="#4F46E5" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="processed" name="Processed" fill="#16A34A" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="pending" name="Pending" fill="#D97706" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="exceptions" name="With Exceptions" fill="#DC2626" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="volume" name="Total Volume" fill="#4169E1" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="processed" name="Processed" fill="#12B76A" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="pending" name="Pending" fill="#F79009" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="exceptions" name="With Exceptions" fill="#F04438" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -295,9 +307,9 @@ export function DashboardPage() {
             </div>
 
             {/* B. Invoice Status Distribution */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
-              <h2 className="text-sm font-semibold text-[#111827]">Invoice Status Distribution</h2>
-              <p className="mb-4 text-xs text-[#64748B]">Live breakdown across review states</p>
+            <div className="rounded-xl border border-[#E6EAF0] bg-white p-5">
+              <h2 className="text-sm font-semibold text-[#172B4D]">Invoice Status Distribution</h2>
+              <p className="mb-4 text-xs text-[#667085]">Live breakdown across review states</p>
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
@@ -310,14 +322,14 @@ export function DashboardPage() {
                       type="category"
                       dataKey="label"
                       width={118}
-                      tick={{ fill: '#64748B', fontSize: 11 }}
+                      tick={{ fill: '#667085', fontSize: 11 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
-                        borderColor: '#E5E7EB',
+                        borderColor: '#E6EAF0',
                         borderRadius: '0.75rem',
                         fontSize: '12px',
                       }}
@@ -326,28 +338,28 @@ export function DashboardPage() {
                       {statusDist.map((entry) => (
                         <Cell
                           key={entry.status}
-                          fill={STATUS_BAR_COLORS[entry.status] || '#4F46E5'}
+                          fill={STATUS_BAR_COLORS[entry.status] || '#4169E1'}
                         />
                       ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-3 space-y-2 border-t border-[#E5E7EB] pt-3">
+              <div className="mt-3 space-y-2 border-t border-[#E6EAF0] pt-3">
                 {statusDist.map((item) => (
                   <Link
                     key={item.status}
                     to={`/invoices?status=${item.status}`}
-                    className="flex items-center justify-between text-xs hover:text-[#4F46E5]"
+                    className="flex items-center justify-between text-xs hover:text-[#4169E1]"
                   >
-                    <span className="flex items-center gap-2 text-[#64748B]">
+                    <span className="flex items-center gap-2 text-[#667085]">
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: STATUS_BAR_COLORS[item.status] || '#4F46E5' }}
+                        style={{ backgroundColor: STATUS_BAR_COLORS[item.status] || '#4169E1' }}
                       />
                       {item.label}
                     </span>
-                    <span className="font-semibold text-[#111827] tabular-nums">{item.count}</span>
+                    <span className="font-semibold text-[#172B4D] tabular-nums">{item.count}</span>
                   </Link>
                 ))}
               </div>
@@ -355,19 +367,19 @@ export function DashboardPage() {
           </div>
 
           {/* Section C: Recent Invoices */}
-          <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-4">
+          <div className="overflow-hidden rounded-xl border border-[#E6EAF0] bg-white">
+            <div className="flex items-center justify-between border-b border-[#E6EAF0] px-5 py-4">
               <div>
-                <h2 className="text-sm font-semibold text-[#111827]">Recent Invoices</h2>
-                <p className="text-xs text-[#64748B]">Latest supplier documents ingested into the system</p>
+                <h2 className="text-sm font-semibold text-[#172B4D]">Recent Invoices</h2>
+                <p className="text-xs text-[#667085]">Latest supplier documents ingested into the system</p>
               </div>
-              <Link to="/invoices" className="text-xs font-semibold text-[#4F46E5] hover:underline">
+              <Link to="/invoices" className="text-xs font-semibold text-[#4169E1] hover:underline">
                 View all invoices
               </Link>
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#E5E7EB] text-left text-sm">
-                <thead className="bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+              <table className="min-w-full divide-y divide-[#E6EAF0] text-left text-sm">
+                <thead className="bg-[#F7F9FC] text-xs font-medium text-[#667085]">
                   <tr>
                     <th className="px-5 py-3">Invoice #</th>
                     <th className="px-5 py-3">Vendor</th>
@@ -377,22 +389,22 @@ export function DashboardPage() {
                     <th className="px-5 py-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB] bg-white">
+                <tbody className="divide-y divide-[#E6EAF0] bg-white">
                   {recentInvoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3.5 font-medium text-[#111827] whitespace-nowrap">
+                      <td className="px-5 py-3.5 font-medium text-[#172B4D] whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className="tabular-nums">{inv.invoice_number || 'Missing #'}</span>
                           {inv.is_demo_data && <DemoBadge />}
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-[#111827]">
+                      <td className="px-5 py-3.5 text-[#172B4D]">
                         <div className="max-w-52 truncate">{inv.vendor_name || 'Unidentified vendor'}</div>
                       </td>
-                      <td className="px-5 py-3.5 text-xs text-[#64748B] whitespace-nowrap tabular-nums">
+                      <td className="px-5 py-3.5 text-xs text-[#667085] whitespace-nowrap tabular-nums">
                         {formatDate(inv.invoice_date)}
                       </td>
-                      <td className="px-5 py-3.5 text-right font-medium text-[#111827] whitespace-nowrap tabular-nums">
+                      <td className="px-5 py-3.5 text-right font-medium text-[#172B4D] whitespace-nowrap tabular-nums">
                         {formatCurrency(inv.grand_total, inv.currency)}
                       </td>
                       <td className="px-5 py-3.5 whitespace-nowrap">
@@ -401,7 +413,7 @@ export function DashboardPage() {
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <Link
                           to={`/invoices/${inv.id}/review`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111827] hover:border-indigo-200 hover:text-[#4F46E5]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E6EAF0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172B4D] hover:border-[#D5E2FF] hover:text-[#4169E1]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Review
@@ -417,18 +429,18 @@ export function DashboardPage() {
           {/* Sections D & E: Exceptions Requiring Attention + Recent Activity Timeline */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* D. Exceptions Requiring Attention */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+            <div className="rounded-xl border border-[#E6EAF0] bg-white p-5">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111827]">Exceptions Requiring Attention</h2>
-                  <p className="text-xs text-[#64748B]">Unresolved validation mismatches &amp; duplicate warnings</p>
+                  <h2 className="text-sm font-semibold text-[#172B4D]">Exceptions Requiring Attention</h2>
+                  <p className="text-xs text-[#667085]">Unresolved validation mismatches &amp; duplicate warnings</p>
                 </div>
-                <Link to="/exceptions" className="text-xs font-semibold text-[#4F46E5] hover:underline">
+                <Link to="/exceptions" className="text-xs font-semibold text-[#4169E1] hover:underline">
                   Manage queue
                 </Link>
               </div>
               {attentionExceptions.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[#E5E7EB] py-10 text-center text-xs text-[#64748B]">
+                <div className="rounded-lg border border-dashed border-[#E6EAF0] py-10 text-center text-xs text-[#667085]">
                   All detected invoice exceptions are resolved.
                 </div>
               ) : (
@@ -436,21 +448,21 @@ export function DashboardPage() {
                   {attentionExceptions.map((exc) => (
                     <div
                       key={exc.id}
-                      className="flex flex-col justify-between gap-2 rounded-lg border border-[#E5E7EB] p-3.5 hover:bg-slate-50/70 sm:flex-row sm:items-start"
+                      className="flex flex-col justify-between gap-2 rounded-lg border border-[#E6EAF0] p-3.5 hover:bg-slate-50/70 sm:flex-row sm:items-start"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <ExceptionTypeBadge type={exc.exception_type} />
-                          <span className="text-xs font-medium text-[#111827]">
+                          <span className="text-xs font-medium text-[#172B4D]">
                             {exc.invoice_number || exc.invoice_filename}
                           </span>
-                          <span className="text-xs text-[#64748B]">· {exc.vendor_name}</span>
+                          <span className="text-xs text-[#667085]">· {exc.vendor_name}</span>
                         </div>
-                        <p className="text-xs leading-relaxed text-[#64748B]">{exc.reason}</p>
+                        <p className="text-xs leading-relaxed text-[#667085]">{exc.reason}</p>
                       </div>
                       <Link
                         to={`/invoices/${exc.invoice}/review`}
-                        className="shrink-0 self-start rounded-md border border-[#E5E7EB] bg-white px-2.5 py-1 text-xs font-medium text-[#4F46E5] hover:bg-indigo-50"
+                        className="shrink-0 self-start rounded-md border border-[#E6EAF0] bg-white px-2.5 py-1 text-xs font-medium text-[#4169E1] hover:bg-[#EEF4FF]"
                       >
                         Inspect
                       </Link>
@@ -461,34 +473,34 @@ export function DashboardPage() {
             </div>
 
             {/* E. Recent Activity Timeline */}
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-5">
+            <div className="rounded-xl border border-[#E6EAF0] bg-white p-5">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111827]">Recent Activity Timeline</h2>
-                  <p className="text-xs text-[#64748B]">Audit trail of extractions, edits, and approvals</p>
+                  <h2 className="text-sm font-semibold text-[#172B4D]">Recent Activity Timeline</h2>
+                  <p className="text-xs text-[#667085]">Audit trail of extractions, edits, and approvals</p>
                 </div>
               </div>
               {recentActivity.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[#E5E7EB] py-10 text-center text-xs text-[#64748B]">
+                <div className="rounded-lg border border-dashed border-[#E6EAF0] py-10 text-center text-xs text-[#667085]">
                   No audit events recorded yet.
                 </div>
               ) : (
-                <ol className="relative ml-2 space-y-4 border-l border-[#E5E7EB] pl-5">
+                <ol className="relative ml-2 space-y-4 border-l border-[#E6EAF0] pl-5">
                   {recentActivity.map((act) => (
                     <li key={act.id} className="relative">
-                      <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4F46E5]" />
+                      <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#4169E1]" />
                       <div className="flex flex-wrap items-center justify-between gap-1">
                         <Link
                           to={`/invoices/${act.invoice_id}/review`}
-                          className="text-xs font-semibold text-[#111827] hover:text-[#4F46E5]"
+                          className="text-xs font-semibold text-[#172B4D] hover:text-[#4169E1]"
                         >
                           {act.action_display} · {act.invoice_number}
                         </Link>
-                        <span className="text-[11px] text-[#64748B]">{formatDateTime(act.created_at)}</span>
+                        <span className="text-[11px] text-[#667085]">{formatDateTime(act.created_at)}</span>
                       </div>
-                      <p className="mt-0.5 text-xs text-[#64748B]">
+                      <p className="mt-0.5 text-xs text-[#667085]">
                         {act.note || 'System action recorded'} —{' '}
-                        <span className="font-medium text-[#111827]">{act.actor_name}</span>
+                        <span className="font-medium text-[#172B4D]">{act.actor_name}</span>
                       </p>
                     </li>
                   ))}

@@ -75,7 +75,7 @@ export function ExceptionsPage() {
 
   return (
     <div className="space-y-5">
-      <p className="text-sm text-[#64748B]">
+      <p className="text-sm text-[#667085]">
         Inspect potential duplicates, missing required fields, mathematical mismatches, blurry low-confidence
         scans, and inconsistent dates before payment approval.
       </p>
@@ -96,15 +96,15 @@ export function ExceptionsPage() {
               }}
               className={`inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                 active
-                  ? 'border-[#4F46E5] bg-indigo-50 text-[#4F46E5]'
-                  : 'border-[#E5E7EB] bg-white text-[#64748B] hover:text-[#111827]'
+                  ? 'border-[#4169E1] bg-[#EEF4FF] text-[#4169E1]'
+                  : 'border-[#E6EAF0] bg-white text-[#667085] hover:text-[#172B4D]'
               }`}
             >
               <span>{cat.label}</span>
               {badgeCount !== undefined && (
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                    active ? 'bg-[#4F46E5] text-white' : 'bg-slate-100 text-[#111827]'
+                    active ? 'bg-[#4169E1] text-white' : 'bg-slate-100 text-[#172B4D]'
                   }`}
                 >
                   {badgeCount}
@@ -116,7 +116,7 @@ export function ExceptionsPage() {
       </div>
 
       {/* Search & Open/Resolved Filter */}
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#E6EAF0] bg-white p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
@@ -127,7 +127,7 @@ export function ExceptionsPage() {
               setPage(1);
             }}
             placeholder="Search exception reason, vendor, or invoice #..."
-            className="h-9.5 w-full rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] pr-3 pl-9 text-sm focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+            className="h-9.5 w-full rounded-lg border border-[#E6EAF0] bg-[#F7F9FC] pr-3 pl-9 text-sm focus:border-[#4169E1] focus:bg-white focus:outline-none"
           />
         </div>
         <select
@@ -137,7 +137,7 @@ export function ExceptionsPage() {
             setResolvedFilter(e.target.value);
             setPage(1);
           }}
-          className="h-9.5 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#111827]"
+          className="h-9.5 rounded-lg border border-[#E6EAF0] bg-white px-3 text-xs font-medium text-[#172B4D]"
         >
           <option value="false">Unresolved Only</option>
           <option value="true">Resolved History</option>
@@ -158,34 +158,34 @@ export function ExceptionsPage() {
           {exceptions.map((exc) => (
             <div
               key={exc.id}
-              className="rounded-xl border border-[#E5E7EB] bg-white p-4 transition hover:border-slate-300"
+              className="rounded-xl border border-[#E6EAF0] bg-white p-4 transition hover:border-slate-300"
             >
               <div className="flex flex-col justify-between gap-3 md:flex-row md:items-start">
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <ExceptionTypeBadge type={exc.exception_type} />
-                    <span className="text-sm font-semibold text-[#111827] tabular-nums">
+                    <span className="text-sm font-semibold text-[#172B4D] tabular-nums">
                       {exc.invoice_number || exc.invoice_filename}
                     </span>
-                    <span className="text-xs text-[#64748B]">· {exc.vendor_name}</span>
+                    <span className="text-xs text-[#667085]">· {exc.vendor_name}</span>
                     {exc.invoice_grand_total !== null && (
-                      <span className="text-xs font-medium text-[#111827] tabular-nums">
+                      <span className="text-xs font-medium text-[#172B4D] tabular-nums">
                         · {formatCurrency(exc.invoice_grand_total, exc.invoice_currency)}
                       </span>
                     )}
                     {exc.is_resolved && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#16A34A]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#12B76A]">
                         <CheckCircle2 className="h-3 w-3" />
                         Resolved
                       </span>
                     )}
                   </div>
 
-                  <p className="text-sm leading-relaxed text-[#111827]">{exc.reason}</p>
+                  <p className="text-sm leading-relaxed text-[#172B4D]">{exc.reason}</p>
 
                   {exc.related_invoice_summary && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50/40 px-3 py-2 text-xs">
-                      <span className="text-[#111827]">
+                      <span className="text-[#172B4D]">
                         <strong>Matched Record:</strong>{' '}
                         {exc.related_invoice_summary.invoice_number ||
                           `#${exc.related_invoice_summary.id}`}{' '}
@@ -197,7 +197,7 @@ export function ExceptionsPage() {
                       </span>
                       <Link
                         to={`/invoices/${exc.related_invoice_summary.id}/review`}
-                        className="inline-flex items-center gap-1 font-semibold text-[#4F46E5] hover:underline"
+                        className="inline-flex items-center gap-1 font-semibold text-[#4169E1] hover:underline"
                       >
                         Inspect Original
                         <ExternalLink className="h-3 w-3" />
@@ -205,7 +205,7 @@ export function ExceptionsPage() {
                     </div>
                   )}
 
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-[#667085]">
                     Detected {formatDateTime(exc.detected_at)}
                     {exc.is_resolved && exc.resolved_by_username
                       ? ` · Resolved by ${exc.resolved_by_username} (${exc.resolution_note})`
@@ -216,7 +216,7 @@ export function ExceptionsPage() {
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Link
                     to={`/invoices/${exc.invoice}/review`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-3 py-1.5 text-xs font-medium text-[#111827] hover:border-indigo-200 hover:text-[#4F46E5]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E6EAF0] bg-white px-3 py-1.5 text-xs font-medium text-[#172B4D] hover:border-[#D5E2FF] hover:text-[#4169E1]"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     Review Document
@@ -226,7 +226,7 @@ export function ExceptionsPage() {
                       type="button"
                       disabled={resolvingId === exc.id}
                       onClick={() => handleResolve(exc)}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#4F46E5] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#4338CA] disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#4169E1] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#3558C8] disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {resolvingId === exc.id ? 'Resolving...' : 'Resolve'}
@@ -236,7 +236,7 @@ export function ExceptionsPage() {
               </div>
             </div>
           ))}
-          <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+          <div className="overflow-hidden rounded-xl border border-[#E6EAF0] bg-white">
             <Pagination page={page} totalCount={totalCount} pageSize={15} onPageChange={setPage} />
           </div>
         </div>

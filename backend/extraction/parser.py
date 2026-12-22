@@ -302,6 +302,7 @@ def parse_invoice_structure(lines: List[dict], image_quality_score: float = 100.
         'invoice_date': None,
         'due_date': None,
         'po_number': None,
+        'payment_terms': None,
         'currency': None,
         'subtotal': None,
         'tax_amount': None,
@@ -455,6 +456,18 @@ def parse_invoice_structure(lines: List[dict], image_quality_score: float = 100.
                 val, src, aconf, method = res
                 set_field('due_date', val, src, assoc_conf=aconf, method=method)
 
+        # Payment Terms
+        if not fields['payment_terms']:
+            m_terms = re.search(
+                r'\b(?:Payment\s*Terms|Terms)\s*[:\-]?\s*((?:Net\s*\d+|Due\s*on\s*Receipt|COD|\d+/\d+\s*Net\s*\d+))',
+                txt,
+                re.IGNORECASE,
+            )
+            if not m_terms:
+                m_terms = re.search(r'\b(Net\s*(?:7|10|14|15|30|45|60|90)|Due\s+on\s+Receipt)\b', txt, re.IGNORECASE)
+            if m_terms:
+                set_field('payment_terms', m_terms.group(1).strip(), row, assoc_conf=0.92, method='payment_terms_pattern')
+
         # Explicit Vendor Name label if present
         if not fields['vendor_name']:
             def _extract_vendor_label(s: str) -> Optional[str]:
@@ -583,6 +596,33 @@ def parse_invoice_structure(lines: List[dict], image_quality_score: float = 100.
                 set_field('vendor_name', best_item['text'].strip(), best_item, assoc_conf=assoc_conf, method='supplier_block_layout')
                 if best_addr and not fields['vendor_address']:
                     set_field('vendor_address', ', '.join(best_addr[:2]), best_item, assoc_conf=0.86, method='supplier_block_address')
+
+    # Fallback Vendor Address when vendor_name was matched via explicit label
+    if fields['vendor_name'] and not fields['vendor_address'] and rows:
+        page1_rows = [r for r in rows if r['page'] == 1 and r['bbox'][1] < 0.50]
+        v_low = str(fields['vendor_name']).lower()
+        for r_idx, row in enumerate(page1_rows):
+            matched_item = next((it for it in row['items'] if v_low in it['text'].lower()), None)
+            if not matched_item:
+                continue
+            ix0, _, ix1, _ = matched_item['bbox']
+            addr_lines = []
+            for nxt in page1_rows[r_idx + 1: r_idx + 5]:
+                col_items = [
+                    nit for nit in nxt['items']
+                    if (min(ix1, nit['bbox'][2]) - max(ix0, nit['bbox'][0]) > -0.05 or abs(nit['bbox'][0] - ix0) <= 0.12)
+                    and not _in_buyer_zone(nit)
+                ]
+                if not col_items:
+                    continue
+                nxt_txt = ' '.join(nit['text'] for nit in col_items).strip()
+                if _is_document_heading(nxt_txt) or _looks_like_any_label(nxt_txt) or '@' in nxt_txt:
+                    break
+                if re.search(r'\d+', nxt_txt) or re.search(r'\b(st|street|ave|avenue|rd|road|blvd|way|lane|parkway|suite|plaza|city|park)\b', nxt_txt, re.IGNORECASE):
+                    addr_lines.append(nxt_txt)
+            if addr_lines:
+                set_field('vendor_address', ', '.join(addr_lines[:2]), matched_item, assoc_conf=0.84, method='supplier_address_fallback')
+            break
 
     # 4. Calibrate uncertainty on suspicious / conflicting date pairs
     if fields['invoice_date'] and fields['due_date']:

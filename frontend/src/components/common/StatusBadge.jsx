@@ -52,7 +52,7 @@ export function ExceptionTypeBadge({ type }) {
 
 export function DemoBadge({ label = 'Demo Sample' }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#4F46E5] uppercase">
+    <span className="inline-flex items-center rounded-md border border-[#D5E2FF] bg-[#EEF4FF] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#4169E1] uppercase">
       {label}
     </span>
   );
