@@ -46,7 +46,7 @@ export function SignupPage() {
   const strength = useMemo(() => getPasswordStrength(form.password), [form.password]);
 
   if (user && !createdSuccess) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const handleSubmit = async (e) => {

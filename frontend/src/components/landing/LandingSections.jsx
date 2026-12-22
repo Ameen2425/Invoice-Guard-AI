@@ -429,7 +429,7 @@ export function WhyAndSecuritySection() {
   );
 }
 
-export function FAQAndCTASection({ onScrollTo }) {
+export function FAQAndCTASection({ onEnterPlatform }) {
   const [openIndex, setOpenIndex] = useState(0);
 
   return (
@@ -502,7 +502,7 @@ export function FAQAndCTASection({ onScrollTo }) {
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <button
                 type="button"
-                onClick={() => onScrollTo('showcase')}
+                onClick={onEnterPlatform}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#4169E1] px-6 text-sm font-semibold text-white shadow-md shadow-[#4169E1]/20 transition-all hover:bg-[#3558C9]"
               >
                 Explore InvoiceGuard AI

@@ -7,6 +7,10 @@ import { ThemeProvider } from './hooks/useTheme';
 import { ToastProvider } from './hooks/useToast';
 
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const SignupPage = lazy(() => import('./pages/SignupPage').then((m) => ({ default: m.SignupPage })));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const UploadInvoicePage = lazy(() => import('./pages/UploadInvoicePage').then((m) => ({ default: m.UploadInvoicePage })));
 const InvoicesListPage = lazy(() => import('./pages/InvoicesListPage').then((m) => ({ default: m.InvoicesListPage })));
@@ -47,7 +51,7 @@ function ProtectedShell({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return (
@@ -67,6 +71,10 @@ export default function App() {
               <Suspense fallback={<PageLoader />}>
                 <Routes>
                   <Route path="/" element={<LandingPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/dashboard" element={<ProtectedShell><DashboardPage /></ProtectedShell>} />
                   <Route path="/upload" element={<ProtectedShell><UploadInvoicePage /></ProtectedShell>} />
                   <Route path="/invoices" element={<ProtectedShell><InvoicesListPage pendingOnly={false} /></ProtectedShell>} />

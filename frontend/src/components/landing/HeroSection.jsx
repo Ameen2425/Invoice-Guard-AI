@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-export function HeroSection({ onScrollTo }) {
+export function HeroSection({ onScrollTo, onEnterPlatform }) {
   return (
     <section
       id="top"
@@ -49,7 +49,7 @@ export function HeroSection({ onScrollTo }) {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button
                 type="button"
-                onClick={() => onScrollTo('showcase')}
+                onClick={onEnterPlatform}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#4169E1] px-6 text-sm font-semibold text-white shadow-md shadow-[#4169E1]/20 transition-all hover:bg-[#3558C9] focus:ring-2 focus:ring-[#4169E1]/30 focus:outline-none"
               >
                 Explore the Platform

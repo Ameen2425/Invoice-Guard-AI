@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { label: 'FAQ', href: '#faq' },
 ];
 
-export function LandingNavbar({ onScrollTo }) {
+export function LandingNavbar({ onScrollTo, onEnterPlatform }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNavClick = (e, href) => {
@@ -64,7 +64,7 @@ export function LandingNavbar({ onScrollTo }) {
           </a>
           <button
             type="button"
-            onClick={() => onScrollTo('showcase')}
+            onClick={onEnterPlatform}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#4169E1] px-4 text-sm font-semibold text-white shadow-sm shadow-[#4169E1]/25 transition-all hover:bg-[#3558C9] focus:ring-2 focus:ring-[#4169E1]/30 focus:outline-none"
           >
             Explore Platform
@@ -117,7 +117,7 @@ export function LandingNavbar({ onScrollTo }) {
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    onScrollTo('showcase');
+                    onEnterPlatform();
                   }}
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#4169E1] px-4 text-sm font-semibold text-white shadow-sm shadow-[#4169E1]/25 transition-colors hover:bg-[#3558C9]"
                 >
